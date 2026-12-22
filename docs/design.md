@@ -4,6 +4,14 @@
 
 Colours & Cannon is a phone-assisted tabletop game for Civil War and Napoleonic battles with 15 mm miniatures. Players move models, measure on the table and make decisions. The published app currently teaches the rules. The following brief separates established rulings from future software and unresolved values.
 
+## Purpose and direction
+
+Keep the players’ attention on the table. A commander decides whether to risk a long move, measures it and moves the figures. The phone remembers previous fire, resolves willingness, reports where to stop and schedules the next activation. Success means two people can finish a battle using the phone and the published rules without external bookkeeping or a referee.
+
+The first playable target is a shared phone, two historically compatible forces and a complete offline battle. The developer tools exist to test whether the same decisions give reproducible outcomes and whether unit prices reflect battlefield performance. Prefer a complete, independently tested battle over additional periods or speculative features. Keep the illustrated manual usable on its own.
+
+The [gameplay plan](gameplay.md) describes proposed screens, contracts and release evidence. [TASKS.md](../TASKS.md) records what has actually shipped. Review both and this purpose on every change. Record approved changes of direction and their reasons here.
+
 ## Established rulings
 
 Use the full chapters for exceptions. Preserve these distinctions in player examples, mechanics tests and simulations.
