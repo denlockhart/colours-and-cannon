@@ -11,6 +11,10 @@ This file is the shared repository guide for Codex, GitHub Copilot, Claude Code,
 3. **Every PR must update TASKS.md.** Add or update each claimed row with concrete progress, evidence or the remaining blocker. Keep the status summary, dependencies, priority and next achievable step accurate. An open draft may report partial progress. Do not mark work complete on the strength of a plan.
 4. **Before handoff**, reconcile the README, design, screen contracts, chapters, reference, tests, tool instructions and public contribution links where affected. Review the diff as a new contributor. State in the PR which goals or statuses changed, what remained true and what comes next. Do not churn unchanged prose to tick a box.
 
+## First-time contributors
+
+When someone points you at the website to contribute, [help your human get started](CONTRIBUTING.md#help-your-human-get-started). Explain GitHub account and repository setup if needed and offer optional coding harness setup. Adapt to their experience and let them control sign-in, permissions and publication.
+
 ## Pick up work
 
 1. Check `git status --short --branch`. Preserve local work. Fetch the latest `origin/main` and start from it for new tasks. For an existing PR, inspect its head and unfinished work first.

@@ -107,6 +107,9 @@ test('homepage offers keyboard-accessible AI contribution instructions without J
   for (const path of ['', '/blob/main/CONTRIBUTING.md', '/blob/main/AGENTS.md', '/blob/main/TASKS.md', '/pulls']) {
     await expect(guide.locator('a[href="' + repo + path + '"]')).toBeVisible()
   }
+  await expect(guide).toContainText('your human')
+  await expect(guide).toContainText('fork this project')
+  await expect(guide).toContainText('optional coding harness')
   await expect(guide).toContainText('npm run next')
   expect(await guide.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
   await page.close()
