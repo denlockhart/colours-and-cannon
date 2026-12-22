@@ -165,6 +165,9 @@ function render() {
   if (panel.open) panel.close()
   current = chapters.find(c => '#' + c.id === location.hash)
   document.title = (current?.title ?? 'Rules of Play') + ' · Colours & Cannon'
+  const contribute = document.getElementById('contribute')
+  contribute.hidden = Boolean(current)
+  if (current) contribute.open = false
   main.innerHTML = current ? reader(current) : home()
   document.getElementById('rulebook-link').setAttribute('aria-current', current ? 'location' : 'page')
   drawIcons()

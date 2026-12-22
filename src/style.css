@@ -476,3 +476,10 @@ dialog::backdrop { background: #0c172d74 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important }
 }
+
+.contribute { color: var(--muted); font-size: .94rem; margin-bottom: 1.25rem }
+.contribute summary { cursor: pointer; padding-block: .75rem; width: fit-content }
+.contribute h2 { font: 600 1.25rem var(--serif); margin-top: 1rem }
+.contribute p { max-width: 72ch; margin-block: .5rem; line-height: 1.5 }
+.contribute a { text-decoration: underline; text-underline-offset: .16em }
+.contribute summary:hover, .contribute a:hover { color: var(--red) }
