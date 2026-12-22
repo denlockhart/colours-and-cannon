@@ -4,7 +4,13 @@ An illustrated field manual for Napoleonic and Civil War tabletop battles with 1
 
 **Coming soon** — starting a battle, selecting armies, tracking activations and resolving actions. This version documents the rules and has no battle engine.
 
+## Why build this?
+
+Let players keep their attention on the miniatures while one shared phone manages time, hidden information and combat bookkeeping. The [gameplay plan](docs/gameplay.md) links each decision at the table to a view, implementation task and verification case.
+
 ## Pick up the next task
+
+The [contribution guide](CONTRIBUTING.md) provides a sample prompt and fork instructions. **Every change must keep the project purpose, direction, goals, statuses and task list current.** Follow the [maintenance checklist](AGENTS.md#maintain-the-project-record-on-every-change).
 
 Read the [shared instructions](AGENTS.md), [status and ordered task list](TASKS.md) and [design brief](docs/design.md). Codex, Copilot, Claude Code, Cursor and Gemini have repository entry points. Other assistants can start at `AGENTS.md`.
 

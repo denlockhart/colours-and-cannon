@@ -95,3 +95,33 @@ test('use the phone menu from the keyboard and restore the reading position', as
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Rules of Play')
   await expect.poll(() => page.evaluate(() => window.scrollY)).toBeCloseTo(y, 0)
 })
+
+test('homepage offers keyboard-accessible AI contribution instructions without JavaScript', async ({ browser }) => {
+  const page = await browser.newPage({ javaScriptEnabled: false, viewport: { width: 320, height: 680 } })
+  await page.goto('/')
+  const guide = page.locator('#contribute')
+  await expect(guide.locator('h2')).toBeHidden()
+  await guide.locator('summary').press('Enter')
+  await expect(guide.locator('h2')).toBeVisible()
+  const repo = 'https://github.com/megazear7/colours-and-cannon'
+  for (const path of ['', '/blob/main/CONTRIBUTING.md', '/blob/main/AGENTS.md', '/blob/main/TASKS.md', '/pulls']) {
+    await expect(guide.locator('a[href="' + repo + path + '"]')).toBeVisible()
+  }
+  await expect(guide).toContainText('your human')
+  await expect(guide).toContainText('fork this project')
+  await expect(guide).toContainText('optional coding harness')
+  await expect(guide).toContainText('npm run next')
+  expect(await guide.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true)
+  await page.close()
+})
+
+test('contribution guide stays on the index and closes when reading', async ({ page }) => {
+  await page.goto('/')
+  const guide = page.locator('#contribute')
+  await guide.locator('summary').click()
+  await page.getByRole('link', { name: 'Start reading' }).click()
+  await expect(guide).toBeHidden()
+  await page.goBack()
+  await expect(guide.locator('summary')).toBeVisible()
+  await expect(guide.locator('h2')).toBeHidden()
+})

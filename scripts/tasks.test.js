@@ -34,6 +34,15 @@ test('require visible, known PR IDs in either field', () => {
 
 test('retain IDs and disclose every completed task', () => {
   assert.throws(() => checkPR(ledger(first), { title: 'RULE-001' }, tasks), /Keep existing IDs/)
-  const updated = ledger(first, 'SIM-001 | done | -')
+  const updated = ledger('RULE-001 | done | -', 'SIM-001 | done | -')
   assert.throws(() => checkPR(updated, { title: 'RULE-001' }, ledger(first)), /Completed task missing/)
+})
+
+test('every claimed ID needs its own progress update even on a draft', () => {
+  const base = ledger(first, 'SIM-001 | todo | -')
+  const pr = { title: 'RULE-001 SIM-001', draft: true }
+  const partial = ledger('RULE-001 | done | -', 'SIM-001 | todo | -')
+  assert.throws(() => checkPR(partial, pr, base), /Update the claimed task.*SIM-001/)
+  const updated = ledger('RULE-001 | done | -', 'SIM-001 | todo | RULE-001')
+  checkPR(updated, pr, base)
 })

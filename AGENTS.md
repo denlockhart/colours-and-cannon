@@ -2,6 +2,19 @@
 
 This file is the shared repository guide for Codex, GitHub Copilot, Claude Code, Cursor and other contributors. Keep tool-specific files short and point them here. Read [TASKS.md](TASKS.md) for status and priority, then [docs/design.md](docs/design.md) for the game and product brief. Everything needed for a handoff belongs in Git.
 
+## Maintain the project record on every change
+
+**This is part of the work on every PR, including small fixes, documentation, tests and infrastructure.** A new contributor must be able to explain why the project exists, what works, what comes next and why from the repository alone. Never leave that information solely in chat, issues or a PR.
+
+1. **Before editing**, read the purpose, goals and boundaries in [design.md](docs/design.md), the [gameplay plan](docs/gameplay.md) and the current status and queue in [TASKS.md](TASKS.md). Identify the goal this change serves and the evidence that will prove it.
+2. **With each change**, compare actual behaviour and decisions with the project purpose, direction, milestones, game definition, engine, player app and simulation status. Correct every affected statement in the same change. Preserve the agreed vision unless a change of direction was authorised. Record the reason for any new direction and what it supersedes.
+3. **Every PR must update TASKS.md.** Add or update each claimed row with concrete progress, evidence or the remaining blocker. Keep the status summary, dependencies, priority and next achievable step accurate. An open draft may report partial progress. Do not mark work complete on the strength of a plan.
+4. **Before handoff**, reconcile the README, design, screen contracts, chapters, reference, tests, tool instructions and public contribution links where affected. Review the diff as a new contributor. State in the PR which goals or statuses changed, what remained true and what comes next. Do not churn unchanged prose to tick a box.
+
+## First-time contributors
+
+When someone points you at the website to contribute, [help your human get started](CONTRIBUTING.md#help-your-human-get-started). Explain GitHub account and repository setup if needed and offer optional coding harness setup. Adapt to their experience and let them control sign-in, permissions and publication.
+
 ## Pick up work
 
 1. Check `git status --short --branch`. Preserve local work. Fetch the latest `origin/main` and start from it for new tasks. For an existing PR, inspect its head and unfinished work first.

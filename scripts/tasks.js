@@ -60,6 +60,11 @@ export function checkPR(tasks, pr, base = new Map()) {
   for (const id of base.keys()) {
     if (!tasks.has(id)) throw Error('Keep existing IDs in TASKS.md: ' + id)
   }
+  for (const id of ids) {
+    if (base.has(id) && JSON.stringify(base.get(id)) === JSON.stringify(tasks.get(id))) {
+      throw Error('Update the claimed task in TASKS.md with progress or evidence: ' + id)
+    }
+  }
   for (const { id, state } of tasks.values()) {
     if (base.size && state === 'done' && base.get(id)?.state !== 'done' && !ids.has(id)) {
       throw Error('Completed task missing from PR title or description: ' + id)
