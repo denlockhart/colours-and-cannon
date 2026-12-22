@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en-GB">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <meta name="theme-color" content="#162636">
+    <meta name="description" content="The illustrated rules of Colours &amp; Cannon, a tabletop wargame for Napoleonic and Civil War battles with 15 mm miniatures.">
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="icon" href="/icon.svg" type="image/svg+xml">
+    <link rel="apple-touch-icon" href="/icon-192.png">
+    <link rel="preload" href="/assets/battlefield.webp" as="image">
+    <title>Rules of Play · Colours &amp; Cannon</title>
+    <script type="module" src="/src/app.js"></script>
+  </head>
+  <body>
+    <a href="#content" class="skip">Skip to content</a>
+    <header class="masthead">
+      <div class="wrap bar">
+        <a class="brand" href="#rulebook" aria-label="Colours &amp; Cannon home">
+          <img src="/cannon.svg" alt="" width="57" height="40">
+          <span>Colours <em>&amp;</em> Cannon</span>
+        </a>
+        <nav aria-label="Main">
+          <a href="#rulebook" id="rulebook-link" aria-label="Rulebook"><i data-lucide="book-open"></i><span>Rulebook</span></a>
+          <button data-panel="bookmarks" aria-label="Bookmarks" aria-haspopup="dialog"><i data-lucide="bookmark"></i><span>Bookmarks</span></button>
+        </nav>
+        <button class="battle" disabled>
+          <i data-lucide="swords"></i> Start a battle <span>Coming soon</span>
+        </button>
+        <button class="mobile-menu" data-panel="menu" aria-label="Open menu" aria-haspopup="dialog"><i data-lucide="menu"></i></button>
+      </div>
+    </header>
+    <main id="content" tabindex="-1"></main>
+    <footer class="wrap footer">
+      <span>Colours <em>&amp;</em> Cannon</span>
+      <a href="#top">Back to top <i data-lucide="arrow-up"></i></a>
+    </footer>
+    <dialog aria-labelledby="panel-title"></dialog>
+    <div id="message" role="status"></div>
+    <noscript>Enable JavaScript to open the illustrated rulebook.</noscript>
+  </body>
+</html>

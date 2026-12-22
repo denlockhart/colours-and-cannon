@@ -1,0 +1,23 @@
+// Condensed reminders link back to the full rule and its exceptions.
+export const reference = [
+  ['armies', 'Forces & victory',
+    'Each side has 100 points in a standard battle. Choose 2–3 leaders per army. Win by routing 50% of the opposing units.'],
+  ['deployment', 'Entering the battlefield',
+    'Choose A, B, C or D secretly for each unit. Enter with a March Move from that entrance.'],
+  ['activation', 'Activation',
+    'A unit may rout before you issue an order. It may refuse after you issue it. Lower morale increases both risks.'],
+  ['movement', 'March Move',
+    'Stay outside 12 inches of every enemy for the entire move. After taking fire, wait 1–2 hours of battle time. Better-trained units can march sooner.'],
+  ['rolls', 'Attacks & Rally',
+    'Roll 2d6. A hidden third die brings the total to 3d6.'],
+  ['fire', 'Ammunition',
+    'As ammunition runs low, lose Volley Fire first, then Sustained Fire, then Light Fire. The first two losses also reduce morale.'],
+  ['charge', 'Charge',
+    'No defensive fire against flank or rear charges. Longer charges make defensive fire more effective. Energy and intensity determine the melee bonus.'],
+  ['leaders', 'Command',
+    'Leaders can move 18 inches when not leading a unit. While leading, their only action is Leave a Unit.'],
+  ['leaders', 'Reserves & supplies',
+    'Reinforce replaces casualties without restoring morale. Check for enemies closer to the receiving unit’s board edge. Supply restores ammunition and raises morale.'],
+  ['units', 'Unit stats',
+    'Bravery slows morale loss. Training speeds up actions. Intensity affects willingness to attempt longer or more dangerous actions.'],
+]
