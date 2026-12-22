@@ -1,0 +1,24 @@
+{
+  "name": "colours-and-cannon",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build && node scripts/build-worker.js",
+    "preview": "vite preview",
+    "test": "npm run build && playwright test"
+  },
+  "engines": {
+    "node": ">=22.12"
+  },
+  "dependencies": {
+    "@fontsource-variable/eb-garamond": "^5.3.1",
+    "@fontsource-variable/source-sans-3": "^5.3.2",
+    "lucide": "^1.95.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.66.1",
+    "vite": "^8.4.5"
+  }
+}
