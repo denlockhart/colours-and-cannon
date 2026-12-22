@@ -7,7 +7,9 @@
     "dev": "vite",
     "build": "vite build && node scripts/build-worker.js",
     "preview": "vite preview",
-    "test": "npm run build && playwright test"
+    "test": "npm run build && playwright test",
+    "next": "node scripts/tasks.js next",
+    "check:tasks": "node scripts/tasks.js check && node --test scripts/tasks.test.js"
   },
   "engines": {
     "node": ">=22.12"
