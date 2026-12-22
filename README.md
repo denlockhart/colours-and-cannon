@@ -4,6 +4,14 @@ An illustrated field manual for Napoleonic and Civil War tabletop battles with 1
 
 **Coming soon** — starting a battle, selecting armies, tracking activations and resolving actions. This version documents the rules and has no battle engine.
 
+## Pick up the next task
+
+Read the [shared instructions](AGENTS.md), [status and ordered task list](TASKS.md) and [design brief](docs/design.md). Codex, Copilot, Claude Code, Cursor and Gemini have repository entry points. Other assistants can start at `AGENTS.md`.
+
+On a current checkout, run `npm run next` with Node 24 and an authenticated GitHub CLI. It lists open PRs including drafts and recommends the first unclaimed task with completed prerequisites. Review the PRs for scope overlap before starting. If GitHub CLI is unavailable, use the [open PR list](https://github.com/megazear7/colours-and-cannon/pulls?q=is%3Apr+is%3Aopen) and apply the same rule manually.
+
+Include every claimed task ID in the PR title or description. Update the ledger in the same PR and run `npm run check:tasks` to validate it offline. Neither command needs an npm install.
+
 ## Local development
 
 Use Node.js 24 and npm.

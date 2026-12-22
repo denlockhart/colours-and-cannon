@@ -1,0 +1,6 @@
+---
+description: Shared workflow for all Colours & Cannon changes
+alwaysApply: true
+---
+
+Follow [AGENTS.md](../../AGENTS.md) at the repository root. Read [TASKS.md](../../TASKS.md) and use `npm run next` to check open and draft PRs before selecting work. Include every claimed task ID in the PR title or description and update the ledger in the same change.
