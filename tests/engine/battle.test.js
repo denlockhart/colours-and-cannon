@@ -9,14 +9,14 @@ import { ack, cmd, enterAll, lockEntrances, ready, sampleBattle, sampleDraft, to
 test('army costs use hundredths and round up only for display', () => {
   const draft = sampleDraft('blue', 'france', ['napoleon', 'ney'], { 'fr-line': 2, 'fr-voltigeur': 2 })
   const hundredths = armyHundredths(draft)
-  // Minor casualties reduce each unit by 20 hundredths.
-  assert.equal(hundredths, 1400 + 1000 + 2 * 1230 + 2 * 780)
+  // Unit prices are about half the first starter set. Minor casualties still reduce each unit by 20 hundredths.
+  assert.equal(hundredths, 1400 + 1000 + 2 * 605 + 2 * 380)
   assert.equal(displayCost(225), 3)
   assert.equal(displayCost(9999), 100)
   assert.equal(displayCost(10000), 100)
   assert.equal(displayCost(10001), 101)
   assert.equal(validateArmy(draft, 1815).ok, true)
-  const over = sampleDraft('blue', 'france', ['napoleon', 'ney'], { 'fr-line': 6, 'fr-cuirassier': 2, 'fr-guard-arty': 2 })
+  const over = sampleDraft('blue', 'france', ['napoleon', 'ney'], { 'fr-line': 8, 'fr-cuirassier': 3, 'fr-guard-arty': 3 })
   assert.equal(validateArmy(over, 1815).ok, false)
 })
 
@@ -118,9 +118,12 @@ test('odd force sizes need at least half the starting units', () => {
 
 test('player views never include the opposing entrance plan', () => {
   let session = sampleBattle()
-  session = lockEntrances(session, 'C')
+  session = lockEntrances(session, '3')
   const redReady = ready(session)
   const view = project(redReady, 'red')
   const text = JSON.stringify(view)
-  assert.doesNotMatch(text, /"entrance":"C"/)
+  assert.doesNotMatch(text, /"entrance":"3"/)
+  assert.doesNotMatch(text, /"seed"/)
+  assert.doesNotMatch(text, /"hidden"/)
+  assert.doesNotMatch(text, /lastRoll/)
 })

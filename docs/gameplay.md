@@ -2,7 +2,7 @@
 
 [Purpose and accepted rules](design.md) · [Ordered tasks and status](../TASKS.md) · [Player chapters](../src/rules.js) · [Quick reference](../src/reference.js)
 
-**Playable companion with a remaining developer-tool track.** The goal is for two people to finish a battle on one phone without a referee, spreadsheet or network connection once the app is cached. Players choose orders, measure inches, judge terrain and move the miniatures. The phone remembers the things people would have to write down. Each exchange should answer “Whose decision is it?”, “What can I try?” and “What do we do on the table now?”
+**Playable companion with a desktop developer view and a seeded CLI.** The goal is for two people to finish a battle on one phone without a referee, spreadsheet or network connection once the app is cached. Players choose orders, measure inches, judge terrain and move the miniatures. The phone remembers the things people would have to write down. Each exchange should answer “Whose decision is it?”, “What can I try?” and “What do we do on the table now?”
 
 The chapters govern play. The screen structure, local storage and module names below are recommended engineering choices. They can evolve with evidence. The task ledger owns priority and completion. Never use a sample number, a prototype or a screen default to settle a game rule.
 
@@ -41,7 +41,7 @@ Each panel offers a short “Why?” and the relevant chapter below. Open help o
 
 Offer Start a battle, Resume when a save exists and Read rules. Show only safe save metadata such as sides and battle time. Explain that a save is local to this browser. Confirm replacement before discarding progress. Keep a valid save until replacement succeeds.
 
-Select a shared year from supported data. Show available armies for both sides and explain missing periods. Distinguish Blue and Red with names and text throughout. An earlier edit previews which dependent selections will be invalidated. Cancel preserves both drafts. Revalidate confirmed changes and send affected picks back to their owners. Do not create unsupported armies to fill an empty list.
+Select a shared year from supported data. Show available armies for both sides and explain missing periods. Distinguish the two seats with the chosen army names, colours and text throughout. An earlier edit previews which dependent selections will be invalidated. Cancel preserves both drafts. Revalidate confirmed changes and send affected picks back to their owners. Do not create unsupported armies to fill an empty list.
 
 ### Army builder and review — APP-013, APP-014, APP-003 · armies, units, leaders
 
@@ -53,7 +53,7 @@ Review the complete force with edit links and all validation failures before con
 
 ### Entrances, readiness and arrival — APP-015, APP-016, APP-004 · deployment, movement
 
-Ask players to mark A–D on each side, preferably on roads. For each owner in private, show every unit once with four choices, an unassigned count, edit and a final review. Require a choice for each unit. Lock privately, clear the screen and pass. Show only readiness to the other player. Preserve assignments through reload. Do not assume each letter can serve only one unit.
+Ask players to mark entrances 1–4 on each side, preferably on roads. For each owner in private, show every unit once with four numbered buttons, an unassigned count, edit and a final review. Require a choice for each unit. Lock privately, clear the screen and pass. Show only readiness to the other player. Preserve assignments through reload. Do not assume each letter can serve only one unit.
 
 On the engine’s entry prompt, identify the unit and disclose its entrance only as permitted. Require the March Move checks below. Instruct placement and movement once, then acknowledge. Keep pending arrivals distinct from routed units. For a blocked entrance, render the approved options only. While unresolved, stop the prototype at a labelled case and preserve the state. Never silently substitute a different entrance or Standard Move.
 
@@ -63,9 +63,9 @@ On the engine’s entry prompt, identify the unit and disclose its entrance only
 
 Show elapsed battle minutes and an hours/minutes equivalent. The intended 6–12 hours describe simulated duration, never a real timer or an automatic ending. Use the engine’s scheduled next activation, including ties and delays. At unit activation resolve rout **before** offering orders. If routed, instruct removal, remove future activations, check victory immediately and skip the order sheet. A surviving unit may still refuse **after** an order. Leaders never refuse.
 
-On the owner’s sheet show identity, training, bravery, intensity, ranged and melee strengths, next activation, morale, energy, casualties, cover and in-play status. Show morale, energy and casualties as coloured circles. Show temporary command effects and their source. Prompt for actual table facts when needed, including changes in light, medium or heavy cover. Keep unknown cover distinct from confirmed absence. Apply approved cover rules only.
+On the owner’s sheet show identity, training, bravery, intensity, ranged and melee strengths, next activation, morale, energy, casualties, cover and in-play status. Show morale, energy and casualties as coloured circles. Show temporary command effects and their source. Prompt for actual table facts when needed, including changes in light, medium or heavy cover. If cover is unknown, treat it as none. Apply approved cover rules only.
 
-List March Move, Standard Move, Fast Move, Rest, Light Fire, Volley Fire and Charge. Separate **unavailable** with a reason from **available but risky**. Show distance guidance in inches for movement. For attacks show morale as a percentage with green 75–100, yellow 50–74, red 25–49 and deep red 0–24. Test 0, 24, 25, 49, 50, 74, 75 and 100. Use the approved precision policy for fractions. Never promise success from the colour.
+List March Move, Standard Move, Fast Move, Rest, Light Fire, Volley Fire and Charge. Separate **unavailable** with a reason from **available but risky**. Show distance guidance in inches for movement. For attacks show morale as a 1–10 figure with the same green, yellow, red and deep-red bands derived from the stored 0–1 value. Test 0, 24, 25, 49, 50, 74, 75 and 100. Use the approved precision policy for fractions. Never promise success from the colour.
 
 ### Movement and Rest — APP-019 · movement
 
@@ -113,7 +113,7 @@ Test two leaders consuming the same army pool, an exhausted pool, a cancelled or
 
 Separate a private outcome from the shared instruction to move or remove a miniature. Summarise action, actual effect, permitted changes and next step. Acknowledge physical work without resolving the action again. Provide a read-only, filtered history for recovery. Never rebuild a prior private screen from a public log.
 
-Start the blue/red progress bar at 50/50. Label both sides and show routed counts against approved starting totals so bar position cannot be confused with victory. Recompute on every rout. End immediately when a side routes 50% of opposing units under the approved counting policy. Suppress further prompts and show the winner, reason, counts, elapsed battle time and permitted summary. Acknowledge outstanding physical removal, return to the rulebook or confirm a new battle. Test unequal forces, odd totals and simultaneous outcomes after rulings.
+Start the full-width rout bar half and half in the two army colours. Label both armies and show routed counts against starting totals so bar position cannot be confused with victory. After each rout, tell that army how many more units can rout before defeat. Recompute on every rout. End immediately when a side routes 50% of opposing units under the approved counting policy. Suppress further prompts and show the winner, reason, counts, elapsed battle time and permitted summary. Acknowledge outstanding physical removal, return to the rulebook or confirm a new battle. Test unequal forces, odd totals and simultaneous outcomes after rulings.
 
 ## Implementation contracts
 

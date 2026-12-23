@@ -36,13 +36,17 @@ test('build armies, enter the table and show coloured unit-card circles', async 
 
   await ready(page)
   await expect(page.getByRole('heading', { name: 'Secret entrances' })).toBeVisible()
-  for (const select of await page.locator('select[data-entrance]').all()) await select.selectOption('A')
+  for (let i = 0, n = await page.locator('.entrance-row').count(); i < n; i++) {
+    await page.locator('.entrance-row').nth(i).getByRole('radio', { name: '1', exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Lock entrances' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
 
   await ready(page)
   await expect(page.getByRole('heading', { name: 'Secret entrances' })).toBeVisible()
-  for (const select of await page.locator('select[data-entrance]').all()) await select.selectOption('B')
+  for (let i = 0, n = await page.locator('.entrance-row').count(); i < n; i++) {
+    await page.locator('.entrance-row').nth(i).getByRole('radio', { name: '2', exact: true }).click()
+  }
   await page.getByRole('button', { name: 'Lock entrances' }).click()
   await page.getByRole('button', { name: 'Done' }).click()
 
@@ -58,11 +62,14 @@ test('build armies, enter the table and show coloured unit-card circles', async 
     await ready(page)
     await expect(page.getByRole('button', { name: 'Begin activation' })).toBeVisible()
     await page.getByRole('button', { name: 'Begin activation' }).click()
-    if (await page.getByRole('button', { name: /Light Fire/ }).count()) {
+    const light = page.getByRole('button', { name: /Light Fire/ })
+    const strategize = page.getByRole('button', { name: /Strategize/ })
+    await expect(light.or(strategize).first()).toBeVisible()
+    if (await light.count()) {
       sawUnitOrders = true
       break
     }
-    await page.getByRole('button', { name: /Strategize/ }).click()
+    await strategize.click()
     await page.getByRole('button', { name: 'Continue' }).click()
     await page.getByRole('button', { name: 'Done' }).click()
   }
@@ -70,6 +77,10 @@ test('build armies, enter the table and show coloured unit-card circles', async 
   const circles = page.locator('.stat-circle')
   await expect(circles.first()).toBeVisible()
   await expect(page.locator('.stat-circle.green, .stat-circle.yellow, .stat-circle.red, .stat-circle.dark-red').first()).toBeVisible()
+  await expect(page.locator('.stat-ring').first()).toBeVisible()
+  await expect(page.locator('.rout-track')).toBeVisible()
+  await expect(page.locator('input[type="radio"]')).toHaveCount(0)
+  await expect(page.locator('select[data-entrance]')).toHaveCount(0)
   await expect(page.getByText('Morale').first()).toBeVisible()
   await expect(page.getByText('Energy').first()).toBeVisible()
   await expect(page.getByText('Casualties').first()).toBeVisible()

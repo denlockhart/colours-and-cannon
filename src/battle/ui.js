@@ -1,9 +1,10 @@
 import {
-  ARMY_BUDGET_HUNDREDTHS, MODEL, YEARS, applyCommand, armiesForYear, armyHundredths,
-  createSession, displayCost, displayPercent, emptyArmyDraft, formatPercent,
-  leadersFor, project, statusBand, unitsFor, validateArmy,
+  ARMY_BUDGET_HUNDREDTHS, MODEL, YEARS, applyCommand, armiesForYear, armyById, armyHundredths,
+  createSession, displayCost, emptyArmyDraft, leadersFor, project,
+  resolveSideColors, unitsFor, validateArmy,
 } from '../engine/index.js'
-import { loadSession, saveSession } from './session.js'
+import { deleteBattle, listBattles, loadBattle, renameBattle, saveSession } from './session.js'
+import { routBar, slideReplace, statRing, statusCircle, toggleGroup } from '../ui/widgets.js'
 
 const ACTION_LABEL = {
   marchMove: 'March Move', standardMove: 'Standard Move', fastMove: 'Fast Move', rest: 'Rest',
@@ -12,12 +13,21 @@ const ACTION_LABEL = {
   reinforce: 'Reinforce', supply: 'Supply', lead: 'Lead a Unit', leave: 'Leave a Unit',
 }
 
-export function createBattleApp({ root, notify, onExit }) {
+const CONDITION_LABEL = {
+  wellRested: 'Well rested', marched: 'Marched', tired: 'Tired',
+  minor: 'Minor', significant: 'Significant', major: 'Major',
+}
+
+export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   let setup = freshSetup()
   let session = null
   let draft = {}
   let error = ''
   let submission = 0
+  let battles = []
+  let renameId = null
+  let confirmDelete = null
+  let direction = 'forward'
 
   function freshSetup() {
     return {
@@ -28,7 +38,6 @@ export function createBattleApp({ root, notify, onExit }) {
       owner: 'blue',
       blue: emptyArmyDraft('blue'),
       red: emptyArmyDraft('red'),
-      replace: false,
     }
   }
 
@@ -37,57 +46,131 @@ export function createBattleApp({ root, notify, onExit }) {
     return 'ui-' + Date.now() + '-' + submission
   }
 
+  function colorsForSetup() {
+    return resolveSideColors(setup.blueArmyId, setup.redArmyId)
+  }
+
+  function sideName(side) {
+    const id = session?.armies?.[side]?.armyId || (side === 'blue' ? setup.blueArmyId : setup.redArmyId)
+    return armyById(id)?.name || (side === 'blue' ? 'First army' : 'Second army')
+  }
+
   async function startFromSave(saved) {
     session = saved
     setup.step = 'play'
     draft = {}
     error = ''
-    render()
+    await paint()
   }
 
-  function showHome(hasSave) {
+  async function showHome() {
     session = null
     setup = freshSetup()
     setup.step = 'home'
-    setup.hasSave = hasSave
-    render()
+    battles = await listBattles()
+    await paint()
   }
 
-  function render() {
+  async function showBattles() {
+    session = null
+    setup.step = 'battles'
+    battles = await listBattles()
+    renameId = null
+    confirmDelete = null
+    await paint()
+  }
+
+  async function paint() {
     if (!root) return
-    if (setup.step === 'home') root.innerHTML = homeView()
-    else if (setup.step === 'year') root.innerHTML = yearView()
-    else if (setup.step === 'pass-army') root.innerHTML = passView(setup.owner, 'Build this army in private.')
-    else if (setup.step === 'army') root.innerHTML = armyView()
-    else if (setup.step === 'review') root.innerHTML = reviewView()
-    else if (session) root.innerHTML = playView()
+    const html = viewHtml()
+    await slideReplace(root, html, direction)
     bind()
+    onDevInspect?.(session)
+  }
+
+  function viewHtml() {
+    if (setup.step === 'home') return homeView()
+    if (setup.step === 'battles') return battlesView()
+    if (setup.step === 'year') return yearView()
+    if (setup.step === 'pass-army') return passView(setup.owner, 'Build this army in private.')
+    if (setup.step === 'army') return armyView()
+    if (setup.step === 'review') return reviewView()
+    if (session) return playView()
+    return homeView()
   }
 
   function homeView() {
+    const open = battles.filter(item => !item.winner)
     return `
       <section class="battle-shell wrap">
         <p class="kicker"><span aria-hidden="true">★</span> Battle companion</p>
         <h1>Start a battle</h1>
         <p class="lede">Two commanders share one phone. The app keeps time, hidden choices and unit condition while you move the miniatures.</p>
-        ${setup.hasSave ? `<p class="note">A saved battle is on this device. Starting a new battle replaces it after you confirm.</p>` : ''}
+        ${open.length ? `<p class="note">${open.length} unfinished battle${open.length === 1 ? '' : 's'} on this device.</p>` : ''}
         <div class="stack">
           <button class="primary" data-setup="new">New battle</button>
-          ${setup.hasSave ? `<button class="secondary" data-setup="resume">Resume battle</button>` : ''}
+          <button class="secondary" data-setup="battles">Your battles</button>
           <button class="secondary" data-setup="rules">Read the rules</button>
         </div>
       </section>`
   }
 
+  function battlesView() {
+    return `
+      <section class="battle-shell wrap">
+        <p class="kicker">Saved on this device</p>
+        <h1>Your battles</h1>
+        ${battles.length ? `<div class="battle-list">${battles.map(battleCard).join('')}</div>` : '<p class="note">No saved battles yet.</p>'}
+        <div class="stack">
+          <button class="primary" data-setup="new">New battle</button>
+          <button class="secondary" data-setup="home">Back</button>
+        </div>
+      </section>`
+  }
+
+  function battleCard(battle) {
+    const hours = Math.floor((battle.minute || 0) / 60)
+    const minutes = String((battle.minute || 0) % 60).padStart(2, '0')
+    const blue = armyById(battle.armies?.blue?.armyId)?.name || 'First army'
+    const red = armyById(battle.armies?.red?.armyId)?.name || 'Second army'
+    const status = battle.winner ? (battle.winner === 'draw' ? 'Draw' : `${armyById(battle.armies?.[battle.winner]?.armyId)?.name || 'Winner'} won`) : battle.phase
+    const when = battle.updatedAt ? new Date(battle.updatedAt).toLocaleString() : 'Unknown'
+    return `<article class="saved-battle" data-battle="${battle.battleId}">
+      <header>
+        <strong>${escapeHtml(battle.name || `${battle.year} ${blue} vs ${red}`)}</strong>
+        <span>${status}</span>
+      </header>
+      <p>${battle.year} · ${blue} vs ${red}</p>
+      <p>Battle clock ${hours} h ${minutes} min · Last played ${when}</p>
+      ${renameId === battle.battleId ? `<label class="field">Battle name
+        <input data-rename-field="${battle.battleId}" maxlength="48" value="${escapeHtml(battle.name || '')}">
+      </label>
+      <button class="primary" data-rename-save="${battle.battleId}">Save name</button>` : ''}
+      ${confirmDelete === battle.battleId ? `<p class="warn">Delete this battle? This cannot be undone.</p>
+        <button class="primary" data-delete-confirm="${battle.battleId}">Delete battle</button>
+        <button class="secondary" data-setup="battles">Keep battle</button>` : `
+        <div class="row-actions">
+          <button class="primary" data-resume="${battle.battleId}">Resume</button>
+          <button class="secondary" data-rename="${battle.battleId}">Rename</button>
+          <button class="secondary" data-delete="${battle.battleId}">Delete</button>
+        </div>`}
+    </article>`
+  }
+
   function yearView() {
     const armies = armiesForYear(setup.year)
+    if (!armies.some(army => army.id === setup.blueArmyId)) setup.blueArmyId = armies[0]?.id
+    if (!armies.some(army => army.id === setup.redArmyId)) setup.redArmyId = armies[1]?.id || armies[0]?.id
     return `
       <section class="battle-shell wrap">
         <p class="kicker">Setup</p>
         <h1>Year and sides</h1>
-        <label class="field">Year
-          <select data-year>${YEARS.map(year => `<option ${year === setup.year ? 'selected' : ''}>${year}</option>`).join('')}</select>
-        </label>
+        ${toggleGroup({
+          name: 'year',
+          legend: 'Year',
+          selected: setup.year,
+          options: YEARS.map(year => ({ value: year, label: String(year) })),
+        })}
         <div class="pair">
           ${sidePick('blue', setup.blueArmyId, armies)}
           ${sidePick('red', setup.redArmyId, armies)}
@@ -101,16 +184,24 @@ export function createBattleApp({ root, notify, onExit }) {
   }
 
   function sidePick(side, selected, armies) {
-    return `<fieldset class="side-pick ${side}"><legend>${side === 'blue' ? 'Blue' : 'Red'}</legend>
-      ${armies.map(army => `<label><input type="radio" name="${side}-army" value="${army.id}" ${army.id === selected ? 'checked' : ''}> ${army.name}</label>`).join('')}
-    </fieldset>`
+    const colors = colorsForSetup()
+    const color = colors[side]?.color
+    return `<div class="side-pick" style="border-color:${color}">
+      <h2>${sideName(side)}</h2>
+      ${toggleGroup({
+        name: `${side}-army`,
+        legend: 'Army',
+        selected,
+        options: armies.map(army => ({ value: army.id, label: army.name })),
+      })}
+    </div>`
   }
 
   function passView(side, reason) {
     return `
       <section class="battle-shell wrap pass-screen">
         <p class="kicker">Pass the phone</p>
-        <h1>Pass to ${side === 'blue' ? 'Blue' : 'Red'}</h1>
+        <h1>Pass to ${sideName(side)}</h1>
         <p>${reason}</p>
         <button class="primary" data-setup="ready-army">I’m ready</button>
       </section>`
@@ -125,9 +216,10 @@ export function createBattleApp({ root, notify, onExit }) {
     const units = unitsFor(armyId, year)
     const hundredths = armyHundredths(draftArmy)
     const check = validateArmy(draftArmy, year)
+    const color = colorsForSetup()[setup.owner]?.color
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">${setup.owner === 'blue' ? 'Blue' : 'Red'} · private</p>
+        <p class="kicker">${sideName(setup.owner)} · private</p>
         <h1>Build the army</h1>
         <p>Standard battle: 100 points. Choose 2–3 leaders. Skirmishers are independent units, distinct from foot regiments.</p>
         <p class="budget ${hundredths > ARMY_BUDGET_HUNDREDTHS ? 'over' : ''}">Army total ${displayCost(hundredths)} of 100</p>
@@ -136,13 +228,18 @@ export function createBattleApp({ root, notify, onExit }) {
           ${leaders.map(leader => `
             <button class="choice ${draftArmy.leaders.includes(leader.id) ? 'on' : ''}" data-leader="${leader.id}">
               <strong>${leader.name}</strong>
-              <span>Leadership ${formatPercent(leader.leadership)} · ${displayCost(leader.costHundredths)} pts</span>
+              <div class="rings">
+                ${statRing('Lead', leader.leadership, color)}
+                ${statRing('Strat', leader.strategy, color)}
+                ${statRing('Courage', leader.courage, color)}
+              </div>
+              <span>${displayCost(leader.costHundredths)} pts</span>
             </button>`).join('')}
         </div>
         <h2>Starting conditions</h2>
         <div class="pair">
-          ${conditionPick('energy', ['wellRested', 'marched', 'tired'], draftArmy.conditions.energy)}
-          ${conditionPick('casualties', ['minor', 'significant', 'major'], draftArmy.conditions.casualties)}
+          ${toggleGroup({ name: 'energy', legend: 'Energy', selected: draftArmy.conditions.energy, options: ['wellRested', 'marched', 'tired'].map(value => ({ value, label: CONDITION_LABEL[value] })) })}
+          ${toggleGroup({ name: 'casualties', legend: 'Casualties', selected: draftArmy.conditions.casualties, options: ['minor', 'significant', 'major'].map(value => ({ value, label: CONDITION_LABEL[value] })) })}
         </div>
         <h2>Units</h2>
         ${units.map(unit => {
@@ -151,7 +248,12 @@ export function createBattleApp({ root, notify, onExit }) {
             <div>
               <strong>${unit.name}</strong>
               <span class="type-pill">${unit.type === 'skirmisher' ? 'Independent skirmishers' : unit.type === 'foot' ? 'Foot regiment' : unit.type}</span>
-              <p>Bravery ${formatPercent(unit.bravery)} · Training ${formatPercent(unit.training)} · Ranged ${formatPercent(unit.ranged)} · Melee ${formatPercent(unit.melee)}</p>
+              <div class="rings">
+                ${statRing('Br', unit.bravery, color)}
+                ${statRing('Tr', unit.training, color)}
+                ${statRing('Rg', unit.ranged, color)}
+                ${statRing('Mel', unit.melee, color)}
+              </div>
               <p>${displayCost(unit.costHundredths)} pts · limit ${unit.limit}</p>
             </div>
             <div class="stepper">
@@ -168,19 +270,12 @@ export function createBattleApp({ root, notify, onExit }) {
       </section>`
   }
 
-  function conditionPick(name, options, selected) {
-    const labels = { wellRested: 'Well rested', marched: 'Marched', tired: 'Tired', minor: 'Minor', significant: 'Significant', major: 'Major' }
-    return `<fieldset><legend>${name === 'energy' ? 'Energy' : 'Casualties'}</legend>
-      ${options.map(option => `<label><input type="radio" name="${name}" value="${option}" ${option === selected ? 'checked' : ''}> ${labels[option]}</label>`).join('')}
-    </fieldset>`
-  }
-
   function reviewView() {
     const draftArmy = setup[setup.owner]
     const check = validateArmy(draftArmy, setup.year)
     return `
       <section class="battle-shell wrap">
-        <p class="kicker">${setup.owner === 'blue' ? 'Blue' : 'Red'} · review</p>
+        <p class="kicker">${sideName(setup.owner)} · review</p>
         <h1>Confirm the army</h1>
         <p>Total ${displayCost(check.hundredths)} points. Costs are stored to the hundredth and rounded up only for display.</p>
         <ul>${draftArmy.leaders.map(id => `<li>${leadersFor(draftArmy.armyId, setup.year).find(l => l.id === id)?.name}</li>`).join('')}</ul>
@@ -196,6 +291,7 @@ export function createBattleApp({ root, notify, onExit }) {
     if (session.prompt?.kind === 'pass') {
       const view = project(session, 'pass')
       return `
+        ${session.phase === 'battle' || session.phase === 'entry' ? routHeader(project(session, session.passTo)) : ''}
         <section class="battle-shell wrap pass-screen">
           <p class="kicker">Pass the phone</p>
           <h1>${view.title}</h1>
@@ -206,22 +302,23 @@ export function createBattleApp({ root, notify, onExit }) {
     const view = project(session, session.viewer === 'pass' ? session.passTo : session.viewer)
     if (session.winner || view.prompt?.kind === 'result') return resultView(view)
     return `
+      ${routHeader(view)}
       <section class="battle-shell wrap">
         ${clockBar(view)}
         ${error ? `<p class="warn" role="alert">${error}</p>` : ''}
         ${promptView(view)}
-        ${view.own ? ownCards(view.own) : ''}
+        ${view.own ? ownCards(view) : ''}
       </section>`
   }
 
+  function routHeader(view) {
+    if (!view?.rout) return ''
+    return `<div class="rout-banner">${routBar(view)}</div>`
+  }
+
   function clockBar(view) {
-    const rout = view.rout
     return `<header class="clock-bar">
       <div><strong>${view.clock.hours} h ${String(view.clock.minutes).padStart(2, '0')} min</strong><span>Battle time</span></div>
-      <div class="rout-bar" aria-label="Routed units">
-        <span class="blue">Blue ${rout.blueRouted}/${rout.blueStart}</span>
-        <span class="red">Red ${rout.redRouted}/${rout.redStart}</span>
-      </div>
       <button class="secondary" data-play="pause">Pause</button>
     </header>`
   }
@@ -231,19 +328,23 @@ export function createBattleApp({ root, notify, onExit }) {
     if (!prompt) return '<p>Waiting.</p>'
     if (prompt.kind === 'entrances') {
       return `<h1>Secret entrances</h1>
-        <p>Assign A–D to every unit. Roads are preferred. The other commander must not see this plan.</p>
-        ${prompt.units.map(unit => `<label class="field">${unit.label}
-          <select data-entrance="${unit.id}">
-            <option value="">Choose</option>
-            ${['A', 'B', 'C', 'D'].map(letter => `<option value="${letter}" ${draft[unit.id] === letter ? 'selected' : ''}>${letter}</option>`).join('')}
-          </select></label>`).join('')}
+        <p>Assign entrance 1–4 to every unit. Roads are preferred. The other commander must not see this plan.</p>
+        ${prompt.units.map(unit => `<div class="entrance-row">
+          <strong>${unit.label}</strong>
+          ${toggleGroup({
+            name: `entrance-${unit.id}`,
+            legend: 'Entrance',
+            selected: draft[unit.id] || '',
+            options: ['1', '2', '3', '4'].map(n => ({ value: n, label: n })),
+          })}
+        </div>`).join('')}
         <button class="primary" data-play="lock-entrances">Lock entrances</button>`
     }
     if (prompt.kind === 'entry') {
       return `<h1>${prompt.title}</h1>
-        <p>Enter from <strong>${prompt.entrance}</strong> with a March Move. There is no minimum distance from the enemy.</p>
+        <p>Enter from <strong>entrance ${prompt.entrance}</strong> with a March Move. There is no minimum distance from the enemy.</p>
         ${measureField('distanceInches', prompt.suggested, 'inches')}
-        <label class="check"><input type="checkbox" data-fact="blocked"> The entrance is obstructed</label>
+        <button type="button" class="toggle ${draft.blocked ? 'on' : ''}" data-flag="blocked" aria-pressed="${Boolean(draft.blocked)}">The entrance is obstructed</button>
         <button class="primary" data-play="enter">Complete entry</button>`
     }
     if (prompt.kind === 'activation') {
@@ -254,7 +355,7 @@ export function createBattleApp({ root, notify, onExit }) {
     if (prompt.kind === 'order') {
       const actor = prompt.actorView
       return `<h1>${prompt.title}</h1>
-        ${actor?.kind !== 'leader' && actor?.morale != null ? unitCard(actor, true) : leaderPanel(actor)}
+        ${actor?.morale != null ? unitCard(actor, view, true) : leaderPanel(actor, view)}
         <div class="choice-grid">
           ${prompt.actions.map(action => `
             <button class="choice ${action.available ? '' : 'off'}" data-order="${action.id}" ${action.available ? '' : 'disabled'}>
@@ -297,47 +398,56 @@ export function createBattleApp({ root, notify, onExit }) {
       return `<h1>${ACTION_LABEL[action]}</h1>
         <p>Suggested distance ${prompt.suggested} inches. A longer move may be refused.</p>
         ${measureField('distanceInches', prompt.suggested, 'inches')}
-        ${action === 'marchMove' ? '<label class="check"><input type="checkbox" data-fact="pathClear" checked> The whole path is clear of obstruction</label>' : ''}
+        ${action === 'marchMove' ? `<button type="button" class="toggle ${draft.pathClear === false ? '' : 'on'}" data-flag="pathClear" aria-pressed="${draft.pathClear !== false}">The whole path is clear of obstruction</button>` : ''}
         <button class="primary" data-play="facts">Resolve move</button>`
     }
     if (action === 'lightFire' || action === 'volleyFire') {
+      if (!draft.cover) draft.cover = 'none'
       return `<h1>${ACTION_LABEL[action]}</h1>
         ${targetPick(prompt.enemies, 'targetId')}
         ${measureField('rangeInches', 12, 'inches')}
-        ${coverPick()}
+        ${toggleGroup({ name: 'cover', legend: 'Cover', selected: draft.cover, options: [
+          { value: 'none', label: 'None' }, { value: 'light', label: 'Light' },
+          { value: 'medium', label: 'Medium' }, { value: 'heavy', label: 'Heavy' },
+        ] })}
         <button class="primary" data-play="facts">Continue to dice</button>`
     }
     if (action === 'charge') {
+      if (!draft.facing) draft.facing = 'frontal'
       return `<h1>Charge</h1>
         ${targetPick(prompt.enemies, 'targetId')}
         ${measureField('distanceInches', prompt.suggested, 'inches')}
-        <fieldset><legend>Facing</legend>
-          ${['frontal', 'flank', 'rear'].map(face => `<label><input type="radio" name="facing" value="${face}" ${face === 'frontal' ? 'checked' : ''}> ${face}</label>`).join('')}
-        </fieldset>
+        ${toggleGroup({ name: 'facing', legend: 'Facing', selected: draft.facing, options: [
+          { value: 'frontal', label: 'Frontal' }, { value: 'flank', label: 'Flank' }, { value: 'rear', label: 'Rear' },
+        ] })}
         <button class="primary" data-play="facts">Begin charge</button>`
     }
     if (['rally', 'reinforce', 'supply', 'lead'].includes(action)) {
+      if (draft.enemyCloser == null) draft.enemyCloser = 'no'
       return `<h1>${ACTION_LABEL[action]}</h1>
         ${targetPick(prompt.friends, 'targetId')}
-        ${action === 'reinforce' ? '<fieldset><legend>Is any enemy closer to this unit’s own board edge than this unit is?</legend><label><input type="radio" name="enemyCloser" value="no" checked> No</label><label><input type="radio" name="enemyCloser" value="yes"> Yes</label></fieldset>' : ''}
+        ${action === 'reinforce' ? toggleGroup({
+          name: 'enemyCloser',
+          legend: 'Is any enemy closer to this unit’s own board edge than this unit is?',
+          selected: draft.enemyCloser,
+          options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }],
+        }) : ''}
         <button class="primary" data-play="facts">Confirm</button>`
     }
     return `<button class="primary" data-play="facts">Continue</button>`
   }
 
   function targetPick(list, name) {
-    return `<fieldset><legend>Target</legend>
-      ${(list || []).map((item, i) => `<label><input type="radio" name="${name}" value="${item.id}" ${i === 0 ? 'checked' : ''}> ${item.label}</label>`).join('')}
-    </fieldset>`
+    if (!draft[name] && list?.[0]) draft[name] = list[0].id
+    return toggleGroup({
+      name,
+      legend: 'Target',
+      selected: draft[name],
+      options: (list || []).map(item => ({ value: item.id, label: item.label })),
+    })
   }
 
-  function coverPick() {
-    return `<fieldset><legend>Cover</legend>
-      ${['unknown', 'none', 'light', 'medium', 'heavy'].map(cover => `<label><input type="radio" name="cover" value="${cover}" ${cover === 'unknown' ? 'checked' : ''}> ${cover}</label>`).join('')}
-    </fieldset>`
-  }
-
-  function measureField(name, suggested, unit, min = 0, max = 48, step = 1) {
+  function measureField(name, suggested, unit, min = 0, max = 48) {
     if (draft[name] == null) draft[name] = suggested
     return `<div class="measure">
       <span>${draft[name]} ${unit}</span>
@@ -350,54 +460,62 @@ export function createBattleApp({ root, notify, onExit }) {
     </div>`
   }
 
-  function ownCards(army) {
+  function ownCards(view) {
+    const army = view.own
     return `<section class="unit-list" aria-label="Your units">
       <h2>Your force</h2>
-      ${army.units.filter(unit => unit.status !== 'routed').map(unit => unitCard(unit)).join('')}
-      ${army.leaders.map(leader => `<article class="leader-card"><strong>${leader.label}</strong><span>${leader.health}</span></article>`).join('')}
+      ${army.units.filter(unit => unit.status !== 'routed').map(unit => unitCard(unit, view)).join('')}
+      ${army.leaders.map(leader => leaderPanel(leader, view)).join('')}
     </section>`
   }
 
-  function unitCard(unit, detail = false) {
+  function unitCard(unit, view, detail = false) {
+    const color = view.colors?.[view.viewer]?.color || view.colors?.blue?.color || '#1d4e89'
     return `<article class="unit-card" data-unit-card="${unit.id}">
       <header>
         <strong>${unit.label}</strong>
         <span class="type-pill">${unit.type === 'skirmisher' ? 'Skirmishers' : unit.type === 'foot' ? 'Foot regiment' : unit.type}</span>
       </header>
       <div class="circles">
-        ${circle('Morale', unit.morale, false)}
-        ${circle('Energy', unit.energy, false)}
-        ${circle('Casualties', unit.casualties, true)}
+        ${statusCircle('Morale', unit.morale, false)}
+        ${statusCircle('Energy', unit.energy, false)}
+        ${statusCircle('Casualties', unit.casualties, true)}
       </div>
-      ${detail ? `<p>Bravery ${formatPercent(unit.bravery)} · Training ${formatPercent(unit.training)} · Intensity ${formatPercent(unit.intensity)}</p>
-        <p>Ranged ${formatPercent(unit.ranged)} · Melee ${formatPercent(unit.melee)} · Cover ${unit.cover}</p>` : ''}
+      ${detail ? `<div class="rings">
+        ${statRing('Bravery', unit.bravery, color)}
+        ${statRing('Training', unit.training, color)}
+        ${statRing('Intensity', unit.intensity, color)}
+        ${statRing('Ranged', unit.ranged, color)}
+        ${statRing('Melee', unit.melee, color)}
+      </div>
+      <p>Cover ${unit.cover === 'none' ? 'none' : unit.cover}</p>` : ''}
     </article>`
   }
 
-  function circle(label, value, invert) {
-    const band = statusBand(value, { invert })
-    const pct = displayPercent(value)
-    return `<div class="stat">
-      <span class="stat-circle ${band}" aria-label="${label} ${pct} percent">${pct}%</span>
-      <span>${label}</span>
-    </div>`
-  }
-
-  function leaderPanel(leader) {
+  function leaderPanel(leader, view) {
     if (!leader) return ''
-    return `<article class="leader-card"><strong>${leader.label}</strong>
-      <p>Leadership ${formatPercent(leader.leadership)} · Strategy ${formatPercent(leader.strategy)} · Courage ${formatPercent(leader.courage)}</p>
+    const color = view?.colors?.[view.viewer]?.color || '#1d4e89'
+    return `<article class="leader-card">
+      <strong>${leader.label}</strong>
+      <span>${leader.health || ''}</span>
+      ${leader.leadership != null ? `<div class="rings">
+        ${statRing('Lead', leader.leadership, color)}
+        ${statRing('Strat', leader.strategy, color)}
+        ${statRing('Courage', leader.courage, color)}
+      </div>` : ''}
     </article>`
   }
 
   function resultView(view) {
-    const winner = view.winner === 'draw' ? 'The battle is a draw' : `${view.winner === 'blue' ? 'Blue' : 'Red'} wins`
-    return `<section class="battle-shell wrap">
+    const winner = view.winner === 'draw' ? 'The battle is a draw' : `${armyById(session.armies[view.winner]?.armyId)?.name || 'One army'} wins`
+    return `${routHeader(view)}
+    <section class="battle-shell wrap">
       <h1>${winner}</h1>
       <p>${view.endReason}</p>
       <p>Battle time ${view.clock.hours} h ${view.clock.minutes} min.</p>
       <div class="stack">
         <button class="primary" data-play="exit">Return to the rulebook</button>
+        <button class="secondary" data-setup="battles">Your battles</button>
         <button class="secondary" data-setup="new">New battle</button>
       </div>
     </section>`
@@ -405,65 +523,94 @@ export function createBattleApp({ root, notify, onExit }) {
 
   function bind() {
     root.querySelectorAll('[data-setup]').forEach(button => button.addEventListener('click', () => onSetup(button.dataset.setup)))
-    root.querySelector('[data-year]')?.addEventListener('change', event => {
-      setup.year = Number(event.target.value)
-      const armies = armiesForYear(setup.year)
-      setup.blueArmyId = armies[0]?.id
-      setup.redArmyId = armies[1]?.id || armies[0]?.id
-      render()
-    })
-    root.querySelectorAll('input[name="blue-army"]').forEach(input => input.addEventListener('change', () => { setup.blueArmyId = input.value }))
-    root.querySelectorAll('input[name="red-army"]').forEach(input => input.addEventListener('change', () => { setup.redArmyId = input.value }))
+    root.querySelectorAll('[data-toggle]').forEach(button => button.addEventListener('click', () => onToggle(button)))
     root.querySelectorAll('[data-leader]').forEach(button => button.addEventListener('click', () => toggleLeader(button.dataset.leader)))
     root.querySelectorAll('[data-unit]').forEach(button => button.addEventListener('click', () => changeUnit(button.dataset.unit, Number(button.dataset.delta))))
-    root.querySelectorAll('input[name="energy"]').forEach(input => input.addEventListener('change', () => { setup[setup.owner].conditions.energy = input.value; render() }))
-    root.querySelectorAll('input[name="casualties"]').forEach(input => input.addEventListener('change', () => { setup[setup.owner].conditions.casualties = input.value; render() }))
     root.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
       const name = button.dataset.adjust
       const next = Number(draft[name] ?? 0) + Number(button.dataset.delta)
       draft[name] = Math.min(Number(button.dataset.max), Math.max(Number(button.dataset.min), next))
-      render()
+      direction = 'forward'
+      paint()
     }))
-    root.querySelectorAll('[data-entrance]').forEach(select => select.addEventListener('change', () => { draft[select.dataset.entrance] = select.value }))
+    root.querySelectorAll('[data-flag]').forEach(button => button.addEventListener('click', () => {
+      const flag = button.dataset.flag
+      if (flag === 'pathClear') draft.pathClear = draft.pathClear === false
+      else draft[flag] = !draft[flag]
+      paint()
+    }))
     root.querySelectorAll('[data-order]').forEach(button => button.addEventListener('click', () => play({ action: button.dataset.order })))
     root.querySelectorAll('[data-defend]').forEach(button => button.addEventListener('click', () => play({ action: button.dataset.defend })))
     root.querySelectorAll('[data-play]').forEach(button => button.addEventListener('click', () => onPlay(button.dataset.play)))
+    root.querySelectorAll('[data-resume]').forEach(button => button.addEventListener('click', async () => {
+      const saved = await loadBattle(button.dataset.resume)
+      if (saved) startFromSave(saved)
+    }))
+    root.querySelectorAll('[data-rename]').forEach(button => button.addEventListener('click', () => {
+      renameId = button.dataset.rename
+      paint()
+    }))
+    root.querySelectorAll('[data-rename-save]').forEach(button => button.addEventListener('click', async () => {
+      const field = root.querySelector(`[data-rename-field="${button.dataset.renameSave}"]`)
+      await renameBattle(button.dataset.renameSave, field?.value)
+      renameId = null
+      battles = await listBattles()
+      paint()
+    }))
+    root.querySelectorAll('[data-delete]').forEach(button => button.addEventListener('click', () => {
+      confirmDelete = button.dataset.delete
+      paint()
+    }))
+    root.querySelectorAll('[data-delete-confirm]').forEach(button => button.addEventListener('click', async () => {
+      await deleteBattle(button.dataset.deleteConfirm)
+      confirmDelete = null
+      battles = await listBattles()
+      notify('Battle deleted.')
+      paint()
+    }))
+  }
+
+  function onToggle(button) {
+    const name = button.dataset.toggle
+    const value = button.dataset.value
+    if (name === 'year') {
+      setup.year = Number(value)
+      const armies = armiesForYear(setup.year)
+      setup.blueArmyId = armies[0]?.id
+      setup.redArmyId = armies[1]?.id || armies[0]?.id
+    } else if (name === 'blue-army') setup.blueArmyId = value
+    else if (name === 'red-army') setup.redArmyId = value
+    else if (name === 'energy') setup[setup.owner].conditions.energy = value
+    else if (name === 'casualties') setup[setup.owner].conditions.casualties = value
+    else if (name.startsWith('entrance-')) draft[name.slice(9)] = value
+    else draft[name] = value
+    paint()
   }
 
   function toggleLeader(id) {
     const leaders = setup[setup.owner].leaders
     if (leaders.includes(id)) setup[setup.owner].leaders = leaders.filter(item => item !== id)
     else if (leaders.length < 3) setup[setup.owner].leaders = [...leaders, id]
-    render()
+    paint()
   }
 
   function changeUnit(id, delta) {
     const units = setup[setup.owner].units
     units[id] = Math.max(0, (units[id] || 0) + delta)
-    render()
+    paint()
   }
 
   async function onSetup(action) {
     error = ''
-    if (action === 'rules' || action === 'home' && !session) {
-      if (action === 'rules') return onExit()
-    }
-    if (action === 'home') { setup.step = 'home'; render(); return }
+    direction = action === 'home' || action === 'edit-army' || action === 'battles' ? 'back' : 'forward'
+    if (action === 'rules') return onExit()
+    if (action === 'home') { await showHome(); return }
+    if (action === 'battles') { await showBattles(); return }
     if (action === 'new') {
-      if (setup.hasSave && !setup.replace) {
-        setup.replace = true
-        notify('Tap New battle again to replace the saved battle.')
-        return
-      }
       setup = freshSetup()
       setup.step = 'year'
       session = null
-      render()
-      return
-    }
-    if (action === 'resume') {
-      const saved = await loadSaved()
-      if (saved) startFromSave(saved)
+      await paint()
       return
     }
     if (action === 'to-blue') {
@@ -471,56 +618,53 @@ export function createBattleApp({ root, notify, onExit }) {
       setup.red = emptyArmyDraft('red')
       setup.owner = 'blue'
       setup.step = 'pass-army'
-      render()
+      await paint()
       return
     }
-    if (action === 'ready-army') { setup.step = 'army'; render(); return }
-    if (action === 'confirm-army') { setup.step = 'review'; render(); return }
-    if (action === 'edit-army') { setup.step = 'army'; render(); return }
+    if (action === 'ready-army') { setup.step = 'army'; await paint(); return }
+    if (action === 'confirm-army') { setup.step = 'review'; await paint(); return }
+    if (action === 'edit-army') { setup.step = 'army'; await paint(); return }
     if (action === 'lock-army') {
       setup[setup.owner].confirmed = true
       if (setup.owner === 'blue') {
         setup.owner = 'red'
         setup.step = 'pass-army'
-        render()
+        await paint()
         return
       }
       session = createSession({ year: setup.year, blue: setup.blue, red: setup.red })
       setup.step = 'play'
       draft = {}
       await persist()
-      render()
+      await paint()
     }
   }
 
   async function onPlay(action) {
+    direction = 'forward'
     if (action === 'pause' || action === 'exit') {
       if (action === 'exit') {
         await persist()
         onExit()
         return
       }
-      session.prompt = { id: 'pass-pause', kind: 'pass', side: session.passTo || session.viewer, title: `Pass to ${session.viewer === 'red' ? 'Red' : 'Blue'}` }
+      session.prompt = { id: 'pass-pause', kind: 'pass', side: session.passTo || session.viewer, title: `Pass to ${sideName(session.viewer === 'red' ? 'red' : 'blue')}` }
       session.viewer = 'pass'
-      render()
+      await paint()
       return
     }
-    if (action === 'ready') {
-      await play({ action: 'ready' })
-      return
-    }
+    if (action === 'ready') { await play({ action: 'ready' }); return }
     if (action === 'lock-entrances') {
       const entrances = {}
-      root.querySelectorAll('[data-entrance]').forEach(select => {
-        entrances[select.dataset.entrance] = select.value
-      })
+      const units = session.prompt.units || []
+      for (const unit of units) entrances[unit.id] = draft[unit.id]
       await play({ action: 'lockEntrances', facts: { entrances } })
       return
     }
     if (action === 'enter') {
       await play({
         action: 'marchMove',
-        facts: { distanceInches: draft.distanceInches ?? MODEL.suggested.marchMove, blocked: Boolean(root.querySelector('[data-fact="blocked"]')?.checked) },
+        facts: { distanceInches: draft.distanceInches ?? MODEL.suggested.marchMove, blocked: Boolean(draft.blocked) },
       })
       return
     }
@@ -532,11 +676,11 @@ export function createBattleApp({ root, notify, onExit }) {
       const facts = {
         distanceInches: draft.distanceInches,
         rangeInches: draft.rangeInches,
-        targetId: root.querySelector('input[name="targetId"]:checked')?.value,
-        cover: root.querySelector('input[name="cover"]:checked')?.value,
-        facing: root.querySelector('input[name="facing"]:checked')?.value,
-        pathClear: root.querySelector('[data-fact="pathClear"]')?.checked !== false,
-        enemyCloser: root.querySelector('input[name="enemyCloser"]:checked')?.value === 'yes',
+        targetId: draft.targetId,
+        cover: draft.cover || 'none',
+        facing: draft.facing || 'frontal',
+        pathClear: draft.pathClear !== false,
+        enemyCloser: draft.enemyCloser === 'yes',
       }
       await play({ action: session.prompt.action, facts })
     }
@@ -555,28 +699,26 @@ export function createBattleApp({ root, notify, onExit }) {
     const result = applyCommand(session, command)
     if (result.error) {
       error = result.error
-      render()
+      await paint()
       return
     }
     session = result.session
     draft = {}
-    render()
     await persist()
+    await paint()
   }
 
   async function persist() {
     if (!session) return
-    try { await saveSessionSafe(session) }
+    try { await saveSession(session) }
     catch (err) { notify(err.message) }
   }
 
-  return { render, showHome, startFromSave, getSession: () => session }
+  return { render: paint, showHome, startFromSave, showBattles, getSession: () => session }
 }
 
-async function saveSessionSafe(session) {
-  await saveSession(session)
-}
-
-async function loadSaved() {
-  return loadSession()
+function escapeHtml(value) {
+  return String(value ?? '').replace(/[&<>"']/g, ch => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
+  }[ch]))
 }

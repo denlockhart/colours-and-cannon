@@ -2,7 +2,7 @@
 
 An illustrated field manual and battle companion for Napoleonic and Civil War tabletop battles with 15 mm miniatures. Read the nine chapters in order, follow links between rules or open the quick reference at the table. Bookmarks and the grid or list preference stay in the current browser.
 
-**Play a battle** — start a shared-phone battle, build two armies, assign secret entrances, resolve activations and finish when one side has routed half the opposing units. The same rules engine runs under Node for tests.
+**Play a battle** — start a shared-phone battle, build two armies, assign secret entrances, resolve activations and finish when one side has routed half the opposing units. Saved battles can be resumed, renamed or deleted on the device. The same rules engine runs under Node for tests. Developers can open `/dev.html` from `npm run dev` or run `npm run simulate`.
 
 ## Why build this?
 
@@ -47,7 +47,7 @@ npx playwright install chromium
 npm test
 ```
 
-To use an existing Chromium installation, set `CHROMIUM_PATH` to its executable instead. `npm test` runs the Node engine tests, then a fresh production build on port 4173. Browser tests cover chapter links, keyboard and mobile navigation, saved preferences, offline reading, army setup and the unit-card status circles.
+To use an existing Chromium installation, set `CHROMIUM_PATH` to its executable instead. `npm test` runs the Node engine tests, then a fresh production build on port 4173. Browser tests cover chapter links, keyboard and mobile navigation, saved preferences, offline reading, army setup, numbered entrances, the rout bar, saved battles and the unit-card rings. Developer-mode tests run against the Vite server and check that production `dist/` omits `dev.html`.
 
 ## Artwork and type
 
