@@ -4,14 +4,14 @@
 
 **Purpose** — Keep attention on the physical battlefield. Let two opponents play a historical battle on a shared phone without manually scheduling actions, calculating odds or exposing secret choices.
 
-**Current milestone** — The illustrated rulebook remains available offline. A shared-phone battle companion can now build armies, keep secret entrances, run activations and finish on the 50% rout condition. Developer comparison tools are still ahead.
+**Current milestone** — The illustrated rulebook remains available offline. A shared-phone battle companion can build armies from the expanded roster, keep secret numbered entrances, run activations and finish on the 50% rout condition. Developers can inspect a live battle on `/dev.html` and run seeded CLI trials. Unit and cost comparison screens are still ahead.
 
 | Area | What works today | What remains |
 | --- | --- | --- |
-| Game definition | Nine chapters and the quick reference include regiment-scale skirmishers, two fire types, unrestricted march distance, 0–1 stats, status circles, no shot tracking, and Rest that recovers morale and energy. | Blind playtesting and later balance review of `playable-1`. |
-| Battle mechanics | A shared Node engine resolves dice, movement, fire, charge, leaders, routs and victory from versioned starter profiles. | Developer CLI comparisons and a later approved balance pass. |
-| Player app | Offline rulebook plus army setup, handoff, entrances, battle clock, unit cards with coloured circles, orders, dice and victory. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
-| Developer app | No simulator, command-line runner or comparison screen yet. | Reproducible seeded trials, unit and cost comparisons, and a development-only interface. |
+| Game definition | Nine chapters and the quick reference include regiment-scale skirmishers, two fire types, numbered entrances, 1–10 card stats, unknown cover as none, and Rest that recovers morale and energy. | Blind playtesting and later balance review of `playable-2`. |
+| Battle mechanics | A shared Node engine resolves dice, movement, fire, charge, leaders, routs and victory from the `period-2` roster. | Paired CLI comparisons and a later approved balance pass. |
+| Player app | Offline rulebook plus army setup, saved-battle list, army colours, rout bar, 1–10 rings, toggle choices, orders, dice and victory. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
+| Developer app | Desktop playtest view at `/dev.html` and a seeded command-line runner. Production builds omit both. | Unit and cost comparison screens, trial drill-down and a balance baseline. |
 
 **Every change must maintain this record.** Review purpose, direction, goals, shipped behaviour, current milestone, blockers and next steps against the actual diff. Update this file in the same PR, including evidence on the affected IDs. Follow [the maintenance checklist](AGENTS.md#maintain-the-project-record-on-every-change). A specification, fixture, working integration and public release are different milestones.
 
@@ -30,16 +30,12 @@ Read [the screen and engine contracts](docs/gameplay.md) alongside the rows. Dev
 
 | ID | State | Needs | Task | Completion check or blocker |
 | --- | --- | --- | --- | --- |
-| APP-009 | todo | APP-002 | Create the development-only battle shell | Open a fixture session from a separate Vite development entry. Navigate setup, handoff, active, result and resume states. Test Back and reload. Production home, bundles and worker exclude prototypes. |
-| SIM-001 | todo | RULE-001 | Define a reproducible matchup | Document the scenario format with a small example. Record unit versions, conditions, facing, distance, action policy, seed, side swaps and run limits. Identify illustrative values as test data. |
-| SIM-002 | todo | SIM-001, MECH-009 | Run seeded battles from the command line | Use the player engine with scripted choices. Accept a scenario, seed and run count. Export results and a replayable event log. Report unfinished runs separately. |
 | SIM-003 | todo | SIM-002 | Compare units and point costs | Run matched trials with shared seeds and swapped sides. Report sample size, wins, routs, losses, battle duration, cost and uncertainty. Identical profiles must not show a consistent side advantage. |
 | SIM-004 | todo | SIM-003 | Build the developer comparison screen | Select profiles, vary one stat or price, run comparisons and inspect traces. Match CLI output for the same inputs. Verify production assets and the offline cache exclude the developer tools. |
 | SIM-006 | todo | SIM-004 | Inspect and reproduce a trial | Drill into one trial, compare event sequence with CLI and export a sanitised scenario and seed. Verify cancelled, invalid and unfinished runs stay distinct. |
 | SIM-007 | todo | SIM-004 | Build the experimental profile editor | Clone a versioned profile, validate a single stat or price change, show the difference, reset and export without modifying accepted data. Test isolated storage. |
 | SIM-005 | todo | SIM-006, SIM-007 | Establish a balance baseline | Save versioned scenarios, results and tolerances. Demonstrate a changed profile can be identified and replayed. Keep proposed balance changes separate from accepted stats. |
 | RULE-006 | todo | RULE-004, RULE-005, APP-007 | Blind playtest the rulebook | Have independent players resolve the same recorded cases. Compare rulings with the engine and log discrepancies with IDs, without supplying the intended answers. |
-| MECH-010 | todo | MECH-007 | Expand period coverage | Track sourced armies, units, years and leaders for major Napoleonic participants and Civil War forces. Validate availability, costs and limits for each supported period. |
 | PROJ-003 | todo | RULE-006, SIM-005, APP-007 | Verify readiness for playable battles | Record playtest findings, simulation results, privacy and offline checks. Keep the start control disabled until the release is approved. |
 | APP-008 | blocked | PROJ-003 | Release the battle companion | Needs release approval. Confirm Start a battle, a complete battle and rulebook access on the public production site. |
 
@@ -79,11 +75,11 @@ Read [the screen and engine contracts](docs/gameplay.md) alongside the rows. Dev
 | APP-013 | done | APP-012, MECH-003 | Build army and leader selection | Leaders, unit counts, limits and the 100-point budget are enforced before lock. |
 | APP-014 | done | APP-013 | Build starting conditions and army review | Energy and casualty conditions change prices and starting stats. |
 | APP-003 | done | APP-014 | Integrate two-player army setup with test data | Blue and Red lock armies independently after a pass screen. |
-| APP-015 | done | APP-003 | Build the secret entrance planner | Each owner assigns A–D privately and locks the plan. |
+| APP-015 | done | APP-003 | Build the secret entrance planner | Each owner assigns entrances 1–4 privately and locks the plan. |
 | APP-016 | done | APP-015 | Guide opening marches | Entry uses the revealed entrance and a March Move. |
 | APP-004 | done | APP-016, RULE-004, RULE-008, RULE-009 | Integrate private deployment | Both sides enter from locked plans. Opponent projections omit entrances. |
 | APP-017 | done | APP-010, MECH-011 | Build battle clock and activation dashboard | The clock shows battle minutes and routed counts. Time advances from actions, not the wall clock. |
-| APP-018 | done | APP-017, APP-011 | Build unit detail and order selection | Unit cards show percentage circles. Orders list availability reasons. |
+| APP-018 | done | APP-017, APP-011 | Build unit detail and order selection | Unit cards show 1–10 figures in status circles and army-coloured rings. Orders list availability reasons. |
 | APP-019 | done | APP-018 | Build movement and Rest resolution | Move facts collect inches. Rest restores morale and energy. |
 | APP-020 | done | APP-017, APP-011 | Build the outcome and acknowledgement view | Table instructions appear after commit and require Done. |
 | APP-005 | done | APP-004, APP-019, APP-020, MECH-008, MECH-012 | Integrate the activation loop | Setup, entry and activation run through the shared engine. |
@@ -99,3 +95,9 @@ Read [the screen and engine contracts](docs/gameplay.md) alongside the rows. Dev
 | APP-029 | done | APP-006, APP-027, APP-028, MECH-007 | Connect approved roster and full session | Starter profiles drive setup through the battle clock. |
 | APP-030 | done | APP-029 | Audit the shared phone experience | [Battle browser tests](tests/battle.spec.js) cover a 390×844 setup, entry and status circles. |
 | APP-007 | done | APP-030 | Complete the offline battle loop | The production worker precaches the companion. Saves remain local to the device. |
+| RULE-011 | done | RULE-010 | Apply numbered entrances, cover, card stats and rout notices | Chapters, reference and engine use entrances 1–4, treat unknown cover as none, show 1–10 card figures and announce remaining routs. |
+| APP-009 | done | APP-002 | Create the development-only battle shell | `/dev.html` opens the player companion beside a developer panel. Production `dist/` omits the developer entry. |
+| APP-031 | done | APP-007 | Unify battle setup, rout display and saved battles | Toggle buttons, numbered entrance buttons, army-coloured rout bar, 1–10 rings, slide transitions and a battles page with resume, rename and delete. |
+| MECH-010 | done | MECH-007 | Expand period coverage | [roster.md](docs/roster.md) and [roster tests](tests/engine/roster.test.js) cover the added Napoleonic armies, leaders, years and halved unit prices. |
+| SIM-001 | done | RULE-001 | Define a reproducible matchup | [developer.md](docs/developer.md) and [fixtures/scenario.json](fixtures/scenario.json) record the scenario format and label illustrative data. |
+| SIM-002 | done | SIM-001, MECH-009 | Run seeded battles from the command line | `npm run simulate` uses the player engine, accepts seed and run count, and reports unfinished runs separately. |

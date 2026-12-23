@@ -2,7 +2,13 @@
  *
  * Combat and condition stats live on a closed 0–1 scale. Internally they are
  * stored to two decimal places (hundredths of the scale, i.e. whole percentage
- * points). Player-facing copy always shows a whole-number percentage.
+ * points). Player-facing cards show a 1–10 figure. Developer views keep the
+ * exact stored decimal and the equivalent percentage.
+ *
+ * Mapping from the stored 0–1 value `v` to the displayed 1–10 number:
+ *   displayTen(v) = clamp(round(v × 9) + 1, 1, 10)
+ * so 0.00 → 1, 0.50 → 6, 1.00 → 10. The ring fill uses the exact `v`, not the
+ * rounded 1–10 figure.
  *
  * Point costs use an integer hundredths ledger. Display rounds a unit price or
  * an independently summed army total *up* to a whole number. Never sum the
@@ -11,11 +17,13 @@
 
 export const STAT_MIN = 0
 export const STAT_MAX = 1
-export const MODEL_VERSION = 'playable-1'
-export const RULES_VERSION = '2026-12-23'
-export const ROSTER_VERSION = 'starter-1'
-export const SCHEMA_VERSION = 1
+export const MODEL_VERSION = 'playable-2'
+export const RULES_VERSION = '2026-12-23b'
+export const ROSTER_VERSION = 'period-2'
+export const SCHEMA_VERSION = 2
 export const ARMY_BUDGET_HUNDREDTHS = 10000
+export const ENTRANCES = ['1', '2', '3', '4']
+export const COVER_LEVELS = ['none', 'light', 'medium', 'heavy']
 
 export function clampStat(value) {
   const n = Number(value)
@@ -34,13 +42,31 @@ export function addStat(value, delta) {
   return quantizeStat(clampStat(value) + Number(delta || 0))
 }
 
-/** Whole-number percentage, nearest integer, for player display. */
+/** Whole-number percentage, nearest integer, for developer and rules copy. */
 export function displayPercent(value) {
   return Math.round(clampStat(value) * 100)
 }
 
 export function formatPercent(value) {
   return displayPercent(value) + '%'
+}
+
+/**
+ * Player-facing 1–10 figure for a stored 0–1 stat.
+ * 0.00 → 1, 0.50 → 6 (round(4.5)+1), 1.00 → 10.
+ */
+export function displayTen(value) {
+  const n = Math.round(clampStat(value) * 9) + 1
+  return Math.min(10, Math.max(1, n))
+}
+
+export function formatTen(value) {
+  return String(displayTen(value))
+}
+
+/** Exact ring fill, 0–1, independent of the rounded 1–10 label. */
+export function statFill(value) {
+  return clampStat(value)
 }
 
 /**

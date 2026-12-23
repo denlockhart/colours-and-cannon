@@ -7,7 +7,9 @@ import {
   addStat, clampInt, quantizeStat,
 } from './numbers.js'
 import { createRng, randomSeed } from './rng.js'
-import { expandArmy, profileById } from './roster.js'
+import { armyById, expandArmy, profileById } from './roster.js'
+import { defaultBattleName, normalizeCover, normalizeEntrance } from './migrate.js'
+import { resolveSideColors } from './colors.js'
 
 const SIDES = ['blue', 'red']
 const UNIT_ACTIONS = ['marchMove', 'standardMove', 'fastMove', 'rest', 'lightFire', 'volleyFire', 'charge']
@@ -35,13 +37,20 @@ export function createSession({ year, blue, red, seed } = {}) {
     winner: null,
     endReason: null,
     history: [],
+    events: [],
+    lastRoll: null,
     receipts: {},
     armies: {
       blue: hydrateArmy(blue, year, 'blue', rng),
       red: hydrateArmy(red, year, 'red', rng),
     },
     strategize: { blue: null, red: null },
+    createdAt: Date.now(),
+    updatedAt: Date.now(),
   }
+  session.name = defaultBattleName(session)
+  session.colors = resolveSideColors(session.armies.blue.armyId, session.armies.red.armyId)
+  recordEvent(session, 'session', `Battle created with seed ${battleSeed}.`)
   session.rngState = rng.state()
   session.phase = 'entrances'
   queuePass(session, 'blue', entrancePrompt(session, 'blue'))
@@ -74,7 +83,7 @@ function hydrateArmy(draftArmy, year, side, rng) {
       morale: 1,
       energy: tired ? quantizeStat(energyState) : 1,
       casualties: hurt ? quantizeStat(casualtyState) : 0,
-      cover: 'unknown',
+      cover: 'none',
       status: 'pending',
       entrance: null,
       arrived: false,
@@ -140,6 +149,21 @@ export function applyCommand(session, command) {
   }
   next.rngState = rng.state()
   next.revision += 1
+  next.updatedAt = Date.now()
+  if (outcome?.hidden != null) {
+    next.lastRoll = {
+      action: command.action,
+      actor: command.actor || prompt.actor,
+      playerDice: outcome.playerDice,
+      visibleTotal: outcome.visibleTotal,
+      hidden: outcome.hidden,
+      total: outcome.total,
+      quality: outcome.total != null ? (outcome.total - 3) / 15 : null,
+      seed: next.seed,
+      rngState: next.rngState,
+    }
+    recordEvent(next, 'dice', `Hidden die ${outcome.hidden}; 3d6 total ${outcome.total}; visible ${outcome.visibleTotal}.`)
+  }
   const stored = publicOutcome(outcome)
   next.receipts[command.submissionId] = stored
   next.history.push({
@@ -149,6 +173,7 @@ export function applyCommand(session, command) {
     actor: command.actor || prompt.actor,
     publicText: outcome.publicText,
   })
+  recordEvent(next, command.action || prompt.kind, outcome.publicText || 'Command resolved.')
   checkVictory(next)
   if (next.winner) {
     next.phase = 'result'
@@ -212,7 +237,7 @@ function resolvePass(state, command) {
     state.prompt = state.nextPrompt
     state.nextPrompt = null
   }
-  return { publicText: `${labelSide(state.passTo)} is ready.`, instruction: null, revealed: true }
+  return { publicText: `${labelSide(state, state.passTo)} is ready.`, instruction: null, revealed: true }
 }
 
 function resolveEntrances(state, prompt, command) {
@@ -220,13 +245,13 @@ function resolveEntrances(state, prompt, command) {
   const army = state.armies[prompt.side]
   const assignments = command.facts?.entrances || {}
   for (const unit of army.units) {
-    const letter = assignments[unit.id]
-    if (!['A', 'B', 'C', 'D'].includes(letter)) throw new Error(`Choose an entrance for ${unit.label}.`)
-    unit.entrance = letter
+    const entrance = normalizeEntrance(assignments[unit.id])
+    if (!entrance) throw new Error(`Choose an entrance for ${unit.label}.`)
+    unit.entrance = entrance
   }
   army.entrancesLocked = true
   return {
-    publicText: `${labelSide(prompt.side)} has locked its entrance plan.`,
+    publicText: `${labelSide(state, prompt.side)} has locked its entrance plan.`,
     instruction: 'Pass the phone. Do not reveal the chosen entrances.',
   }
 }
@@ -265,9 +290,10 @@ function resolveActivation(state, prompt, command, rng) {
       routUnit(state, actor)
       return {
         publicText: `${actor.label} routed before receiving an order.`,
-        instruction: `Remove ${actor.label} from the table.`,
+        instruction: `Remove ${actor.label} from the table. ${routNotice(state.armies[actor.side])}`,
         routed: true,
         actor: actor.id,
+        routNotice: routNotice(state.armies[actor.side]),
       }
     }
   }
@@ -329,7 +355,7 @@ function resolveFacts(state, prompt, command, rng) {
       if (!canMarch(state, actor)) throw new Error(marchReason(state, actor))
       if (command.facts?.pathClear === false) throw new Error('The march path is not clear. Choose another order or wait.')
     }
-    if (command.facts?.cover) actor.cover = command.facts.cover
+    if (command.facts?.cover) actor.cover = normalizeCover(command.facts.cover)
     const moved = pending.partial ? Math.max(0, Math.round(distance / 2)) : distance
     applyMove(state, actor, action, moved, rng)
     state.pending = null
@@ -345,7 +371,7 @@ function resolveFacts(state, prompt, command, rng) {
     const target = findUnit(state, command.facts?.targetId)
     if (!target || target.side === actor.side || target.status !== 'inPlay') throw new Error('Choose an enemy unit on the table.')
     const range = clampInt(command.facts?.rangeInches, 1, 60)
-    const cover = command.facts?.cover || target.cover || 'unknown'
+    const cover = normalizeCover(command.facts?.cover || target.cover)
     target.cover = cover
     state.pending = { ...pending, facts: { targetId: target.id, range, cover } }
     state.prompt = dicePrompt(state, actor, action)
@@ -362,7 +388,7 @@ function resolveFacts(state, prompt, command, rng) {
     if (facing === 'frontal') {
       state.prompt = defendPrompt(state, target, actor, distance)
       state.passTo = target.side
-      return { publicText: `${actor.label} charges ${target.label}.`, hold: true, instruction: `Pass the phone to ${labelSide(target.side)} for a possible defensive response.` }
+      return { publicText: `${actor.label} charges ${target.label}.`, hold: true, instruction: `Pass the phone to ${labelSide(state, target.side)} for a possible defensive response.` }
     }
     state.prompt = dicePrompt(state, actor, 'charge')
     return { publicText: `${actor.label} charges the ${facing} of ${target.label}.`, hold: true }
@@ -387,7 +413,7 @@ function resolveDice(state, prompt, command, rng) {
     const cover = MODEL.coverFactor[pending.facts.cover] ?? 1
     const power = shootingPower(actor)
     const hit = quantizeStat(spec.casualties * power * range * cover * (0.55 + 0.9 * quality))
-    inflict(target, hit, spec.morale * (0.6 + quality))
+    inflict(state, target, hit, spec.morale * (0.6 + quality))
     target.lastFiredUpon = state.minute
     actor.energy = addStat(actor.energy, -spec.energy)
     target.nextMinute = Math.max(target.nextMinute, state.minute + spec.delay)
@@ -405,15 +431,16 @@ function resolveDice(state, prompt, command, rng) {
     const bonus = MODEL.chargeBonus(actor.energy, actor.intensity)
     const power = quantizeStat(meleePower(actor) + bonus)
     const hit = quantizeStat(MODEL.meleeCasualtyScale * power * (0.5 + quality))
-    inflict(target, hit, 0.08 + 0.08 * quality)
-    inflict(actor, quantizeStat(MODEL.meleeCasualtyScale * meleePower(target) * 0.45), 0.05)
+    inflict(state, target, hit, 0.08 + 0.08 * quality)
+    inflict(state, actor, quantizeStat(MODEL.meleeCasualtyScale * meleePower(target) * 0.45), 0.05)
     actor.energy = addStat(actor.energy, -MODEL.energyCost.charge)
     spendTime(state, actor, 'charge', pending.facts.distance)
-    if (target.casualties >= 0.85 || target.morale <= 0.08) routUnit(state, target)
+    if (target.status !== 'routed' && (target.casualties >= 0.85 || target.morale <= 0.08)) routUnit(state, target)
     state.pending = null
+    const meleeNotice = target.status === 'routed' ? ` ${routNotice(state.armies[target.side])}` : ''
     return playerRollOutcome(actor, 'charge', roll, {
       publicText: `${actor.label} fought ${target.label} in melee.`,
-      instruction: `Resolve the melee on the table between ${actor.label} and ${target.label}.`,
+      instruction: `Resolve the melee on the table between ${actor.label} and ${target.label}.${meleeNotice}`,
     })
   }
 
@@ -434,7 +461,7 @@ function resolveDice(state, prompt, command, rng) {
     const spec = MODEL.fire.lightFire
     const bonus = MODEL.defensiveFireBonus(pending.facts.distance)
     const hit = quantizeStat((spec.casualties + bonus) * shootingPower(actor) * (0.55 + 0.8 * quality))
-    inflict(charger, hit, spec.morale)
+    inflict(state, charger, hit, spec.morale)
     charger.lastFiredUpon = state.minute
     actor.energy = addStat(actor.energy, -spec.energy)
     state.pending = { action: 'charge', actor: charger.id, facts: pending.facts.chargeFacts }
@@ -444,7 +471,7 @@ function resolveDice(state, prompt, command, rng) {
       spendTime(state, charger, 'charge', pending.facts.distance)
       return playerRollOutcome(actor, 'lightFire', roll, {
         publicText: `${actor.label} broke the charge with defensive fire.`,
-        instruction: `Remove ${charger.label} if it can no longer continue.`,
+        instruction: `Remove ${charger.label} if it can no longer continue. ${routNotice(state.armies[charger.side])}`,
       })
     }
     state.prompt = dicePrompt(state, charger, 'charge')
@@ -452,7 +479,7 @@ function resolveDice(state, prompt, command, rng) {
     state.passTo = charger.side
     return playerRollOutcome(actor, 'lightFire', roll, {
       publicText: `${actor.label} fired at the charging ${charger.label}.`,
-      instruction: `Pass the phone back to ${labelSide(charger.side)} for the melee roll.`,
+      instruction: `Pass the phone back to ${labelSide(state, charger.side)} for the melee roll.`,
       hold: true,
     })
   }
@@ -467,7 +494,7 @@ function resolveDefend(state, prompt, command, rng) {
     state.prompt = dicePrompt(state, charger, 'charge')
     state.prompt.follow = 'melee'
     state.passTo = charger.side
-    return { publicText: `${defender.label} holds fire.`, instruction: `Pass the phone to ${labelSide(charger.side)}.`, hold: true }
+    return { publicText: `${defender.label} holds fire.`, instruction: `Pass the phone to ${labelSide(state, charger.side)}.`, hold: true }
   }
   if (command.action !== 'lightFire' && command.action !== 'volleyFire') {
     throw new Error('Decline or fire.')
@@ -590,14 +617,13 @@ function maybeRefuse(unit, action, facts, rng) {
   return null
 }
 
-function inflict(unit, casualties, moraleLoss) {
+function inflict(state, unit, casualties, moraleLoss) {
   unit.casualties = addStat(unit.casualties, casualties)
   const slowed = moraleLoss * (1 - 0.45 * unit.bravery)
   unit.morale = addStat(unit.morale, -slowed)
   if (unit.casualties >= 1) {
     unit.casualties = 1
-    routUnit({ armies: { [unit.side]: { units: [unit] } } }, unit)
-    unit.status = 'routed'
+    routUnit(state, unit)
   }
 }
 
@@ -609,6 +635,25 @@ function routUnit(state, unit) {
     if (leader) leader.leading = null
     unit.ledBy = null
   }
+  if (state.armies?.[unit.side]) {
+    const left = routsUntilDefeat(state.armies[unit.side])
+    recordEvent(state, 'rout', `${unit.label} routed. ${left} more rout${left === 1 ? '' : 's'} before ${labelSide(state, unit.side)} loses.`)
+  }
+}
+
+export function routsUntilDefeat(army) {
+  const start = army.startingUnits
+  const routed = army.units.filter(unit => unit.status === 'routed').length
+  let extra = 0
+  while (routed + extra < start * 0.5) extra += 1
+  return extra
+}
+
+export function routNotice(army) {
+  const left = routsUntilDefeat(army)
+  if (left <= 0) return 'This army has reached the 50% rout threshold.'
+  if (left === 1) return '1 more unit can rout before this army loses the battle.'
+  return `${left} more units can rout before this army loses the battle.`
 }
 
 function spendTime(state, actor, action, distance) {
@@ -735,10 +780,10 @@ function checkVictory(state) {
     state.endReason = 'Both sides routed 50% of the opposing units.'
   } else if (blueWins) {
     state.winner = 'blue'
-    state.endReason = 'Blue routed 50% of the opposing units.'
+    state.endReason = `${labelSide(state, 'blue')} routed 50% of the opposing units.`
   } else if (redWins) {
     state.winner = 'red'
-    state.endReason = 'Red routed 50% of the opposing units.'
+    state.endReason = `${labelSide(state, 'red')} routed 50% of the opposing units.`
   }
 }
 
@@ -750,7 +795,7 @@ function queuePass(state, side, prompt) {
     id: 'pass-' + state.revision,
     kind: 'pass',
     side,
-    title: `Pass to ${labelSide(side)}`,
+    title: `Pass to ${labelSide(state, side)}`,
   }
   state.phase = prompt.kind === 'entry' ? 'entry' : state.phase === 'entrances' ? 'entrances' : (state.phase === 'entrances' ? 'entrances' : state.phase)
 }
@@ -761,7 +806,7 @@ function entrancePrompt(state, side) {
     kind: 'entrances',
     side,
     actor: side,
-    title: `${labelSide(side)} entrances`,
+    title: `${labelSide(state, side)} entrances`,
     units: state.armies[side].units.map(unit => ({ id: unit.id, label: unit.label })),
   }
 }
@@ -858,7 +903,7 @@ export function project(state, viewer = state.viewer) {
   if (state.prompt?.kind === 'pass' || viewer === 'pass') {
     return {
       view: 'pass',
-      title: state.prompt?.title || `Pass to ${labelSide(state.passTo)}`,
+      title: state.prompt?.title || `Pass to ${labelSide(state, state.passTo)}`,
       passTo: state.passTo,
       reason: 'The next decision belongs to the other commander.',
       prompt: { id: state.prompt.id, kind: 'pass', side: state.passTo },
@@ -877,10 +922,12 @@ export function project(state, viewer = state.viewer) {
     minutes: state.minute % 60,
     phase: state.phase,
     year: state.year,
+    name: state.name,
     viewer: side,
     prompt,
     clock: { minute: state.minute, hours: Math.floor(state.minute / 60), minutes: state.minute % 60 },
     rout: routView(state),
+    colors: state.colors || resolveSideColors(state.armies.blue.armyId, state.armies.red.armyId),
     winner: state.winner,
     endReason: state.endReason,
     own: side ? armyView(state.armies[side], true) : null,
@@ -908,6 +955,7 @@ function armyView(army, owner) {
   return {
     side: army.side,
     armyId: army.armyId,
+    armyName: armyById(army.armyId)?.name || army.armyId,
     hundredths: owner ? army.hundredths : undefined,
     reserves: owner ? army.reserves : undefined,
     supplies: owner ? army.supplies : undefined,
@@ -960,11 +1008,19 @@ function leaderView(leader, owner) {
 function routView(state) {
   const blue = state.armies.blue.units.filter(u => u.status === 'routed').length
   const red = state.armies.red.units.filter(u => u.status === 'routed').length
+  const blueNeed = state.armies.blue.startingUnits * 0.5
+  const redNeed = state.armies.red.startingUnits * 0.5
   return {
     blueRouted: blue,
     redRouted: red,
     blueStart: state.armies.blue.startingUnits,
     redStart: state.armies.red.startingUnits,
+    blueName: armyById(state.armies.blue.armyId)?.name || 'Blue',
+    redName: armyById(state.armies.red.armyId)?.name || 'Red',
+    blueShare: blueNeed ? Math.max(0, (blueNeed - blue) / blueNeed) * 0.5 : 0.5,
+    redShare: redNeed ? Math.max(0, (redNeed - red) / redNeed) * 0.5 : 0.5,
+    blueLeft: routsUntilDefeat(state.armies.blue),
+    redLeft: routsUntilDefeat(state.armies.red),
   }
 }
 
@@ -1023,8 +1079,22 @@ function findActor(state, id) {
   return findUnit(state, id) || findLeader(state, id)
 }
 
-function labelSide(side) {
+function labelSide(state, side) {
+  const army = state?.armies?.[side]
+  const name = armyById(army?.armyId)?.name
+  if (name) return name
   return side === 'blue' ? 'Blue' : 'Red'
+}
+
+function recordEvent(state, kind, text) {
+  if (!state.events) state.events = []
+  state.events.push({
+    revision: state.revision,
+    minute: state.minute,
+    kind,
+    text,
+  })
+  if (state.events.length > 400) state.events.splice(0, state.events.length - 400)
 }
 
 function actionLabel(action) {

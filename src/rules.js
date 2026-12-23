@@ -5,7 +5,7 @@ export const chapters = [
     summary: 'Victory, points, leaders and starting conditions',
     body: `
       <p><em>Colours &amp; Cannon</em> is a tabletop game for Civil War and Napoleonic battles fought with 15 mm miniatures at <strong>regiment scale</strong>. Foot, cavalry and artillery fight as regiments. <strong>Skirmishers</strong> are an independent unit type, distinct from foot troop regiments.</p>
-      <aside><strong>Victory.</strong> The battle ends as soon as one side has routed <strong>50% of the opposing units</strong>. That side wins.</aside>
+      <aside><strong>Victory.</strong> The battle ends as soon as one side has routed <strong>50% of the opposing units</strong>. That side wins. After each rout, the companion says how many more of that army’s units can rout before the battle is lost.</aside>
 
       <h2>Choose your forces</h2>
       <p>In a standard battle, each of the two sides has <strong>100 points</strong> to spend on units and <a href="#leaders">leaders</a>.</p>
@@ -33,7 +33,7 @@ export const chapters = [
     summary: 'Secret entrances and the opening march',
     body: `
       <h2>Mark the entrances</h2>
-      <p>Mark four entrances on each side of the battlefield. Label them <strong>A, B, C and D</strong>. Place the entrances on roads wherever possible.</p>
+      <p>Mark four entrances on each side of the battlefield. Label them <strong>1, 2, 3 and 4</strong>. Place the entrances on roads wherever possible.</p>
 
       <h2>Assign each unit an entrance</h2>
       <p>Both players secretly choose an entrance for each of their units. The battle companion lets each player make these choices privately.</p>
@@ -200,7 +200,7 @@ export const chapters = [
     summary: 'Unit capabilities and changing battlefield conditions',
     body: `
       <h2>Core stats</h2>
-      <p>These describe what a unit can do. Every stat is stored on a 0–1 scale and shown as a whole-number percentage.</p>
+      <p>These describe what a unit can do. Every stat is stored on a 0–1 scale and shown on the unit card as a whole number from 1 to 10.</p>
       <table>
         <thead><tr><th scope="col">Stat</th><th scope="col">Effect</th></tr></thead>
         <tbody>
@@ -216,15 +216,15 @@ export const chapters = [
       <p>The game is fought at regiment scale. A foot unit is a regiment of infantry. Cavalry and artillery likewise represent formed bodies of that scale. Skirmishers are an independent unit type. They are not a kind of foot regiment and they keep their own historical limits.</p>
 
       <h2>Situational stats</h2>
-      <p>These describe the unit’s current condition. Values are shown as percentages rounded to the nearest whole number.</p>
+      <p>These describe the unit’s current condition. Cards show a 1–10 figure. The stored value remains an exact 0–1 decimal.</p>
       <table>
         <thead><tr><th scope="col">Stat</th><th scope="col">Meaning</th></tr></thead>
         <tbody>
           <tr><th scope="row">Next activation</th><td>The time in minutes from the start of the battle when the unit next becomes <a href="#activation">active</a>.</td></tr>
-          <tr><th scope="row">Morale</th><td>Ranges from 0% to 100%. At 100% the unit has full morale. Lower morale increases the risk of routing or refusing an order. On the unit card, morale appears as a coloured circle: green, yellow, red or dark red.</td></tr>
-          <tr><th scope="row">Energy</th><td>A percentage. The lower the unit’s energy, the longer its actions take. Energy uses the same coloured circle as morale. <a href="#movement">Rest</a> recovers energy as well as morale.</td></tr>
-          <tr><th scope="row">Casualties</th><td>The percentage of the unit lost. Casualties lower morale. Replacing them with <a href="#leaders">Reinforce</a> does not restore morale. As losses mount, ranged effectiveness declines linearly and melee effectiveness declines according to a polynomial curve. Casualties appear as a coloured circle, with a fresh unit shown in green.</td></tr>
-          <tr><th scope="row">Cover</th><td>Light, medium or heavy. Examples of cover include a stone wall, a trench and woods.</td></tr>
+          <tr><th scope="row">Morale</th><td>Stored from 0 to 1. At 1 the unit has full morale. Lower morale increases the risk of routing or refusing an order. On the unit card, morale appears as a coloured circle with a 1–10 figure: green, yellow, red or dark red.</td></tr>
+          <tr><th scope="row">Energy</th><td>Stored from 0 to 1. The lower the unit’s energy, the longer its actions take. Energy uses the same coloured circle as morale. <a href="#movement">Rest</a> recovers energy as well as morale.</td></tr>
+          <tr><th scope="row">Casualties</th><td>The share of the unit lost, stored from 0 to 1. Casualties lower morale. Replacing them with <a href="#leaders">Reinforce</a> does not restore morale. As losses mount, ranged effectiveness declines linearly and melee effectiveness declines according to a polynomial curve. Casualties appear as a coloured circle, with a fresh unit shown in green.</td></tr>
+          <tr><th scope="row">Cover</th><td>None, light, medium or heavy. If cover is unknown, treat it as none. Examples of cover include a stone wall, a trench and woods.</td></tr>
           <tr><th scope="row">Status</th><td>A unit <strong>in play</strong> remains on the battlefield. A <strong>routed</strong> unit has been removed from play.</td></tr>
         </tbody>
       </table>

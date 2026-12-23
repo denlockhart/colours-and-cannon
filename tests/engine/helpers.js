@@ -44,9 +44,9 @@ export function ack(session) {
   return result.session
 }
 
-export function lockEntrances(session, letter = 'A') {
+export function lockEntrances(session, entrance = '1') {
   let next = session.prompt?.kind === 'pass' ? ready(session) : session
-  const entrances = Object.fromEntries(next.prompt.units.map(unit => [unit.id, letter]))
+  const entrances = Object.fromEntries(next.prompt.units.map(unit => [unit.id, entrance]))
   const result = cmd(next, { action: 'lockEntrances', facts: { entrances } })
   if (result.error) throw new Error(result.error)
   return ack(result.session)
@@ -70,7 +70,7 @@ export function enterAll(session) {
 
 export function toBattle(seed = 7) {
   let session = sampleBattle(seed)
-  session = lockEntrances(session, 'A')
-  session = lockEntrances(session, 'B')
+  session = lockEntrances(session, '1')
+  session = lockEntrances(session, '2')
   return enterAll(session)
 }

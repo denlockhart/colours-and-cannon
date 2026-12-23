@@ -1,0 +1,11 @@
+{
+  "id": "illustrative-1815",
+  "year": 1815,
+  "seed": 7,
+  "runs": 1,
+  "sideSwap": false,
+  "blue": { "armyId": "france", "leaders": ["napoleon", "ney"], "units": { "fr-line": 2, "fr-voltigeur": 1 } },
+  "red": { "armyId": "britain", "leaders": ["wellington", "picton"], "units": { "br-line": 2, "br-rifle": 1 } },
+  "policy": "rest-or-move",
+  "note": "Illustrative test data, not a historical order of battle."
+}

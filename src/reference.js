@@ -1,9 +1,9 @@
 // Condensed reminders link back to the full rule and its exceptions.
 export const reference = [
   ['armies', 'Forces & victory',
-    'The game is fought at regiment scale. Skirmishers are an independent unit type. Each side has 100 points in a standard battle. Choose 2–3 leaders per army. Win by routing 50% of the opposing units.'],
+    'The game is fought at regiment scale. Skirmishers are an independent unit type. Each side has 100 points in a standard battle. Choose 2–3 leaders per army. Win by routing 50% of the opposing units. After a rout, the companion says how many more units that army can lose before defeat.'],
   ['deployment', 'Entering the battlefield',
-    'Choose A, B, C or D secretly for each unit. Enter with a March Move from that entrance.'],
+    'Choose entrance 1, 2, 3 or 4 secretly for each unit. Enter with a March Move from that entrance.'],
   ['activation', 'Activation',
     'A unit may rout before you issue an order. It may refuse after you issue it. Lower morale increases both risks.'],
   ['movement', 'March Move',
@@ -19,5 +19,5 @@ export const reference = [
   ['leaders', 'Reserves & supplies',
     'Reinforce replaces casualties without restoring morale. Check for enemies closer to the receiving unit’s board edge. Supply raises morale.'],
   ['units', 'Unit stats',
-    'Every stat is stored from 0 to 1 and shown as a whole-number percentage. Bravery slows morale loss. Training speeds up actions. Intensity affects willingness to attempt longer or more dangerous actions. Morale, energy and casualties appear as coloured circles on the unit card.'],
+    'Every stat is stored from 0 to 1 and shown as a whole number from 1 to 10. Bravery slows morale loss. Training speeds up actions. Intensity affects willingness to attempt longer or more dangerous actions. Morale, energy and casualties appear as coloured circles on the unit card. Unknown cover counts as no cover.'],
 ]

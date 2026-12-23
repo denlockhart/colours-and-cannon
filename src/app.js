@@ -4,6 +4,7 @@ import { chapters } from './rules.js'
 import { reference } from './reference.js'
 import { createBattleApp } from './battle/ui.js'
 import { loadSession } from './battle/session.js'
+import { slideReplace } from './ui/widgets.js'
 import './style.css'
 
 const main = document.querySelector('main')
@@ -167,8 +168,11 @@ function showPanel(name) {
 }
 
 function inBattle() {
-  return location.hash === '#battle' || location.hash.startsWith('#battle/')
+  return location.hash === '#battle' || location.hash.startsWith('#battle/') || location.hash === '#battles'
 }
+
+let lastHash = location.hash
+let renderDirection = 'forward'
 
 async function render() {
   if (panel.open) panel.close()
@@ -176,7 +180,7 @@ async function render() {
   const battleButton = document.querySelector('.battle')
   if (inBattle()) {
     current = undefined
-    document.title = 'Battle · Colours & Cannon'
+    document.title = location.hash === '#battles' ? 'Your battles · Colours & Cannon' : 'Battle · Colours & Cannon'
     contribute.hidden = true
     contribute.open = false
     main.innerHTML = '<div id="battle-root"></div>'
@@ -189,21 +193,26 @@ async function render() {
         render()
       },
     })
-    const saved = await loadSession()
-    battleApp.showHome(Boolean(saved && !saved.winner))
+    if (location.hash === '#battles') await battleApp.showBattles()
+    else await battleApp.showHome()
     document.getElementById('rulebook-link').setAttribute('aria-current', 'location')
+    document.getElementById('battles-link')?.setAttribute('aria-current', location.hash === '#battles' ? 'page' : 'location')
     battleButton?.setAttribute('aria-current', 'page')
     drawIcons()
+    lastHash = location.hash
     return
   }
   current = chapters.find(c => '#' + c.id === location.hash)
   document.title = (current?.title ?? 'Rules of Play') + ' · Colours & Cannon'
   contribute.hidden = Boolean(current)
   if (current) contribute.open = false
-  main.innerHTML = current ? reader(current) : home()
+  const html = current ? reader(current) : home()
+  await slideReplace(main, html, renderDirection)
   document.getElementById('rulebook-link').setAttribute('aria-current', current ? 'location' : 'page')
+  document.getElementById('battles-link')?.removeAttribute('aria-current')
   battleButton?.removeAttribute('aria-current')
   drawIcons()
+  lastHash = location.hash
 }
 
 function toggleBookmark(id) {
@@ -237,7 +246,12 @@ document.addEventListener('click', event => {
   if (!['#top', '#content', location.hash].includes(link.hash)) {
     history.replaceState({ y: window.scrollY }, '')
     history.pushState(null, '', link.hash)
-    render()
+    renderDirection = chapterIndex(link.hash) < chapterIndex(lastHash) ? 'back' : 'forward'
+    render().then(() => {
+      main.focus({ preventScroll: true })
+      window.scrollTo(0, 0)
+    })
+    return
   }
   main.focus({ preventScroll: true })
   window.scrollTo(0, 0)
@@ -246,10 +260,18 @@ document.addEventListener('click', event => {
 // Save a reader's place when following cross-references or returning to the index.
 history.scrollRestoration = 'manual'
 window.addEventListener('popstate', event => {
-  render()
-  main.focus({ preventScroll: true })
-  window.scrollTo(0, event.state?.y ?? 0)
+  renderDirection = 'back'
+  render().then(() => {
+    main.focus({ preventScroll: true })
+    window.scrollTo(0, event.state?.y ?? 0)
+  })
 })
+
+function chapterIndex(hash) {
+  if (!hash || hash === '#rulebook' || hash === '#top') return -1
+  const index = chapters.findIndex(chapter => '#' + chapter.id === hash)
+  return index
+}
 render()
 
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {

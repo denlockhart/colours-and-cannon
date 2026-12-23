@@ -5,7 +5,7 @@ import { chapters } from '../../src/rules.js'
 import { reference } from '../../src/reference.js'
 import {
   FIRE_ORDERS, UNIT_ACTIONS, UNIT_TYPES, UNITS, applyCommand, createSession,
-  displayPercent, formatPercent, legalFireOrders, project, quantizeStat,
+  displayPercent, displayTen, formatPercent, legalFireOrders, project, quantizeStat,
   statusBand, unitActions,
 } from '../../src/engine/index.js'
 import { ack, cmd, ready, sampleBattle, toBattle } from './helpers.js'
@@ -13,6 +13,7 @@ import { ack, cmd, ready, sampleBattle, toBattle } from './helpers.js'
 const rulesText = chapters.map(chapter => chapter.body).join('\n') + JSON.stringify(reference)
 
 test('rule 1: regiment scale and independent skirmishers', () => {
+  assert.match(rulesText, /entrances|1, 2, 3 and 4|entrance 1/)
   assert.match(rulesText, /regiment scale/)
   assert.match(rulesText, /Skirmishers/)
   assert.equal(UNIT_TYPES.skirmisher.scale, 'independent')
@@ -52,12 +53,15 @@ test('rule 3: march move has no distance-from-enemy requirement', () => {
   assert.doesNotMatch(march.reason || '', /12/)
 })
 
-test('rule 4: stats stay on a 0–1 scale and display as whole percentages', () => {
+test('rule 4: stats stay on a 0–1 scale and display as 1–10 figures', () => {
   assert.equal(quantizeStat(1.4), 1)
   assert.equal(quantizeStat(-0.2), 0)
   assert.equal(quantizeStat(0.746), 0.75)
   assert.equal(displayPercent(0.746), 75)
   assert.equal(formatPercent(0.5), '50%')
+  assert.equal(displayTen(0), 1)
+  assert.equal(displayTen(0.5), 6)
+  assert.equal(displayTen(1), 10)
   const session = sampleBattle()
   for (const unit of session.armies.blue.units) {
     for (const key of ['bravery', 'training', 'intensity', 'ranged', 'melee', 'morale', 'energy', 'casualties']) {

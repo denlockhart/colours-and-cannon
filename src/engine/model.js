@@ -1,7 +1,7 @@
 /** First playable numerical model.
  *
  * These coefficients make a complete battle resolvable. They are versioned as
- * `playable-1` and labelled as the working model for this companion. Designer
+ * `playable-2` and labelled as the working model for this companion. Designer
  * balance review can revise them later without changing the 0–1 scale, the two
  * fire orders, or the absence of shot tracking.
  */
@@ -9,7 +9,7 @@
 import { quantizeStat } from './numbers.js'
 
 export const MODEL = {
-  version: 'playable-1',
+  version: 'playable-2',
   marchWaitMinutes: training => Math.round(120 - 60 * training),
   suggested: {
     marchMove: 12,
@@ -37,6 +37,7 @@ export const MODEL = {
     volleyFire: { casualties: 0.14, morale: 0.12, delay: 8, energy: 0.09 },
   },
   rangeFalloff: range => Math.exp(-Math.max(0, range) / 24),
+  // Unknown or omitted cover is treated as none. Cover still reduces fire.
   coverFactor: { none: 1, light: 0.85, medium: 0.7, heavy: 0.5, unknown: 1 },
   meleeCasualtyScale: 0.16,
   chargeBonus: (energy, intensity) => 0.08 + 0.12 * energy + 0.10 * intensity,

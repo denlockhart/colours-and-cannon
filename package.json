@@ -8,7 +8,9 @@
     "build": "vite build && node scripts/build-worker.js",
     "preview": "vite preview",
     "test:engine": "node --test tests/engine/*.test.js",
-    "test": "npm run test:engine && npm run build && playwright test",
+    "simulate": "node scripts/simulate.js",
+    "test:dev": "playwright test --config=playwright.dev.config.js",
+    "test": "npm run test:engine && npm run build && playwright test && npm run test:dev",
     "next": "node scripts/tasks.js next",
     "check:tasks": "node scripts/tasks.js check && node --test scripts/tasks.test.js"
   },
@@ -21,6 +23,7 @@
     "lucide": "^1.95.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.66.1",
     "vite": "^8.4.5"
   }

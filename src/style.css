@@ -2,20 +2,20 @@
   font-family: Garamond;
   src: url('@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-normal.woff2') format('woff2');
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: Garamond;
   src: url('@fontsource-variable/eb-garamond/files/eb-garamond-latin-wght-italic.woff2') format('woff2');
   font-style: italic;
   font-weight: 400 800;
-  font-display: swap;
+  font-display: optional;
 }
 @font-face {
   font-family: 'Source Sans';
   src: url('@fontsource-variable/source-sans-3/files/source-sans-3-latin-wght-normal.woff2') format('woff2');
   font-weight: 200 900;
-  font-display: swap;
+  font-display: optional;
 }
 
 :root {
@@ -24,8 +24,18 @@
   --ink: #162636;
   --muted: #565952;
   --red: #8e342b;
+  --status-green: #2f7d4a;
+  --status-yellow: #c4921a;
+  --status-red: #b4332a;
+  --status-dark-red: #6d1614;
   --line: #d7cdb8;
   --gold: #ebc682;
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 18px;
+  --space-5: 28px;
+  --motion: 180ms;
   --serif: Garamond, Georgia, serif;
   --sans: 'Source Sans', system-ui, sans-serif;
   font: 100%/1.45 var(--sans);
@@ -42,7 +52,8 @@ button:disabled { cursor: not-allowed }
 button, a { -webkit-tap-highlight-color: transparent; touch-action: manipulation }
 :focus-visible { outline: 3px solid #bc731f; outline-offset: 4px }
 main:focus { outline: none }
-svg { width: 1.25rem; height: 1.25rem; stroke-width: 1.75; flex: none; vertical-align: middle }
+main { min-height: 60vh }
+svg, i[data-lucide] { width: 1.25rem; height: 1.25rem; stroke-width: 1.75; flex: none; vertical-align: middle; display: inline-block }
 .wrap { width: min(85%, 1180px); margin-inline: auto }
 .skip { position: absolute; z-index: 10; padding: 12px; color: white; background: var(--ink); left: 16px; top: -100px }
 .skip:focus { top: 10px }
@@ -475,7 +486,7 @@ dialog::backdrop { background: #0c172d74 }
   .card p { font-size: .91rem }
 }
 @media (prefers-reduced-motion: reduce) {
-  *, *::before, *::after { transition: none !important }
+  *, *::before, *::after { transition: none !important; animation: none !important }
 }
 
 .contribute { color: var(--muted); font-size: .94rem; margin-bottom: 1.25rem }
@@ -528,10 +539,60 @@ dialog::backdrop { background: #0c172d74 }
   width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
   color: white; font-weight: 750; font-variant-numeric: tabular-nums;
 }
-.stat-circle.green { background: #2f7d4a }
-.stat-circle.yellow { background: #c4921a; color: #1d1608 }
-.stat-circle.red { background: #b4332a }
-.stat-circle.dark-red { background: #6d1614 }
+.stat-circle.green { background: var(--status-green) }
+.stat-circle.yellow { background: var(--status-yellow); color: #1d1608 }
+.stat-circle.red { background: var(--status-red) }
+.stat-circle.dark-red { background: var(--status-dark-red) }
+
+.rout-banner { position: sticky; top: 0; z-index: 4; background: var(--paper); padding: 0 0 8px }
+.rout-track { display: flex; width: 100%; height: 14px; background: #cfcfcf; overflow: hidden }
+.rout-side, .rout-gap { display: block; height: 100%; transition: width var(--motion) ease }
+.rout-gap { background: #b7b7b7 }
+.rout-caption { margin: 6px 16px 0; font-size: .85rem; color: var(--muted) }
+.toggle-set { margin: 12px 0 }
+.toggle-group { display: flex; flex-wrap: wrap; gap: 8px }
+.toggle {
+  min-height: 44px; padding: 0 14px; border: 1px solid #a99d84; border-radius: 5px;
+  background: var(--ivory); font-weight: 620;
+}
+.toggle.on, .toggle[aria-checked="true"], .toggle[aria-pressed="true"] {
+  background: var(--ink); color: var(--ivory); border-color: var(--ink);
+}
+.rings, .circles { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px }
+.stat-ring {
+  --fill: 0; --ring: #1d4e89;
+  width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center;
+  background:
+    radial-gradient(circle at center, var(--ivory) 58%, transparent 59%),
+    conic-gradient(var(--ring) calc(var(--fill) * 1%), #d5d1c8 0);
+  font-weight: 750; font-variant-numeric: tabular-nums;
+}
+.entrance-row { display: grid; gap: 6px; margin: 12px 0; padding: 10px 0; border-bottom: 1px solid var(--line) }
+.battle-list { display: grid; gap: 12px }
+.saved-battle { background: var(--ivory); border: 1px solid var(--line); border-radius: 7px; padding: 14px }
+.saved-battle header { display: flex; justify-content: space-between; gap: 8px }
+.row-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px }
+.slide-out, .slide-in { transition: transform var(--motion) ease, opacity var(--motion) ease }
+.slide-out.from-right { transform: translateX(-18%); opacity: 0 }
+.slide-out.from-left { transform: translateX(18%); opacity: 0 }
+.slide-in.from-right { animation: slide-from-right var(--motion) ease }
+.slide-in.from-left { animation: slide-from-left var(--motion) ease }
+@keyframes slide-from-right { from { transform: translateX(18%); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes slide-from-left { from { transform: translateX(-18%); opacity: 0 } to { transform: none; opacity: 1 } }
+
+.dev-mode { background: #10161d; color: #e8eef4 }
+.dev-shell { display: grid; grid-template-columns: 420px minmax(720px, 1fr); min-height: 100vh }
+.dev-panel { background: #18222c; color: #e8eef4; padding: 18px; overflow: auto; max-height: 100vh }
+.dev-panel:focus-visible { outline: 3px solid #bc731f; outline-offset: -3px }
+.dev-panel h1, .dev-panel h2 { color: #f4efe4 }
+.dev-game { background: var(--paper); color: var(--ink); min-width: 720px }
+.dev-game-bar { display: flex; justify-content: space-between; padding: 12px 18px; background: var(--ink); color: var(--ivory) }
+.dev-dl { display: grid; gap: 6px }
+.dev-dl div { display: grid; grid-template-columns: 110px 1fr; gap: 8px }
+.dev-card { border: 1px solid #314252; border-radius: 6px; padding: 8px; margin: 8px 0 }
+.dev-card table { width: 100%; font-variant-numeric: tabular-nums; font-size: .85rem }
+.dev-log { padding-left: 1.1em; font-size: .85rem }
+.dev-log span { color: #9fb0c0 }
 .measure { display: grid; gap: 8px; margin: 12px 0 }
 .measure span { font: 600 1.4rem var(--serif) }
 .check { display: flex; gap: 8px; align-items: center; min-height: 44px }
