@@ -2,7 +2,7 @@
 
 [Purpose and accepted rules](design.md) · [Ordered tasks and status](../TASKS.md) · [Player chapters](../src/rules.js) · [Quick reference](../src/reference.js)
 
-**Implementation plan, not playable software.** The goal is for two people to finish a battle on one phone without a referee, spreadsheet or network connection once the app is cached. Players choose orders, measure inches, judge terrain and move the miniatures. The phone remembers the things people would have to write down. Each exchange should answer “Whose decision is it?”, “What can I try?” and “What do we do on the table now?”
+**Playable companion with a remaining developer-tool track.** The goal is for two people to finish a battle on one phone without a referee, spreadsheet or network connection once the app is cached. Players choose orders, measure inches, judge terrain and move the miniatures. The phone remembers the things people would have to write down. Each exchange should answer “Whose decision is it?”, “What can I try?” and “What do we do on the table now?”
 
 The chapters govern play. The screen structure, local storage and module names below are recommended engineering choices. They can evolve with evidence. The task ledger owns priority and completion. Never use a sample number, a prototype or a screen default to settle a game rule.
 
@@ -39,7 +39,7 @@ Each panel offers a short “Why?” and the relevant chapter below. Open help o
 
 ### Home, session and year — APP-009, APP-012, APP-027 · armies
 
-Until release, retain Coming soon. In the approved build, offer Start a battle, Resume when a save exists and Read rules. Show only safe save metadata such as sides and battle time. Explain that a save is local to this browser. Confirm replacement before discarding progress. Keep a valid save until replacement succeeds.
+Offer Start a battle, Resume when a save exists and Read rules. Show only safe save metadata such as sides and battle time. Explain that a save is local to this browser. Confirm replacement before discarding progress. Keep a valid save until replacement succeeds.
 
 Select a shared year from supported data. Show available armies for both sides and explain missing periods. Distinguish Blue and Red with names and text throughout. An earlier edit previews which dependent selections will be invalidated. Cancel preserves both drafts. Revalidate confirmed changes and send affected picks back to their owners. Do not create unsupported armies to fill an empty list.
 
@@ -63,18 +63,18 @@ On the engine’s entry prompt, identify the unit and disclose its entrance only
 
 Show elapsed battle minutes and an hours/minutes equivalent. The intended 6–12 hours describe simulated duration, never a real timer or an automatic ending. Use the engine’s scheduled next activation, including ties and delays. At unit activation resolve rout **before** offering orders. If routed, instruct removal, remove future activations, check victory immediately and skip the order sheet. A surviving unit may still refuse **after** an order. Leaders never refuse.
 
-On the owner’s sheet show identity, training, bravery, intensity, ranged and melee strengths, next activation, morale, energy, casualties, ammunition, cover and in-play status. Show temporary command effects and their source. Prompt for actual table facts when needed, including changes in light, medium or heavy cover. Keep unknown cover distinct from confirmed absence. Apply approved cover rules only.
+On the owner’s sheet show identity, training, bravery, intensity, ranged and melee strengths, next activation, morale, energy, casualties, cover and in-play status. Show morale, energy and casualties as coloured circles. Show temporary command effects and their source. Prompt for actual table facts when needed, including changes in light, medium or heavy cover. Keep unknown cover distinct from confirmed absence. Apply approved cover rules only.
 
-List March Move, Standard Move, Fast Move, Rest, Light Fire, Sustained Fire, Volley Fire and Charge. Separate **unavailable** with a reason from **available but risky**. Show distance guidance in inches for movement. For attacks show morale as a percentage with green 75–100, yellow 50–74, red 25–49 and deep red 0–24. Test 0, 24, 25, 49, 50, 74, 75 and 100. Use the approved precision policy for fractions. Never promise success from the colour.
+List March Move, Standard Move, Fast Move, Rest, Light Fire, Volley Fire and Charge. Separate **unavailable** with a reason from **available but risky**. Show distance guidance in inches for movement. For attacks show morale as a percentage with green 75–100, yellow 50–74, red 25–49 and deep red 0–24. Test 0, 24, 25, 49, 50, 74, 75 and 100. Use the approved precision policy for fractions. Never promise success from the colour.
 
 ### Movement and Rest — APP-019 · movement
 
 | Order | Input and validation | Resolution to show |
 | --- | --- | --- |
-| March Move | Desired inches. Check time since incoming fire against the training-dependent 60–120 battle minutes. Ask whether the **entire** path stays more than 12 inches from every enemy, including both endpoints. | Fastest move, normal energy use. Explain remaining wait or failed path check. Exactly 12 inches fails. |
+| March Move | Desired inches. Check time since incoming fire against the training-dependent 60–120 battle minutes. There is no minimum distance from the enemy. | Fastest move, normal energy use. Explain remaining wait or a blocked path. |
 | Standard Move | Desired inches, including under fire | Normal energy use. Show actual distance and time outcome. |
 | Fast Move | Same distance choice, including under fire | Less time than Standard for equal distance, much higher energy cost. |
-| Rest | No move or target | Show morale recovery and updated activation. |
+| Rest | No move or target | Show morale and energy recovery and updated activation. |
 
 A shorter order is likely to succeed. Longer moves risk refusal before movement or partway through. Display **actual** inches to move and where to stop, including a clear “Do not move” result. Never instruct players to move the requested distance before resolution. Test a path with safe endpoints passing 10 inches from an enemy and recovery just before and at the allowed time.
 
@@ -82,14 +82,14 @@ A shorter order is likely to succeed. Longer moves risk refusal before movement 
 
 Use one roll prompt for every attack and Rally. Identify the rolling player and action. Offer physical 2d6 total entry (integers 2–12) or a device roll of two independent d6. Review physical input before submitting. The engine adds one independent hidden d6 exactly once per roll and uses 3d6. Return the visible dice or entered sum and permitted effects only. A retry must retrieve the same result. Check all 216 triples in MECH-001. Never infer a new roll from a re-render.
 
-For ranged fire select an eligible enemy by table label, confirm target, measured range in inches and relevant cover. Explain disabled orders. Light Fire uses little ammunition and energy, inflicts few casualties and little morale loss, and delays the target. Sustained Fire spends more ammunition and causes minor losses, accumulating morale loss and delay. Volley Fire is costly in ammunition and energy and can cause major losses and severe morale damage. Show the permitted shooter outcome, then any private target update through handoff.
+For ranged fire select an eligible enemy by table label, confirm target, measured range in inches and relevant cover. Explain disabled orders. Light Fire uses little energy, inflicts few casualties and little morale loss, and delays the target. Volley Fire uses more energy and can cause major losses and severe morale damage. Show the permitted shooter outcome, then any private target update through handoff.
 
-Record incoming fire for march recovery even when no casualty occurs. Handle loss of Volley, then Sustained, then Light Fire as ammunition declines. Apply morale penalties for the first two losses. Test crossing multiple thresholds and resupply without applying penalties on every render. Range effectiveness falls exponentially. Casualties reduce shooting linearly and melee effectiveness polynomially. Leave coefficients to MECH-005–MECH-007.
+Record incoming fire for march recovery even when no casualty occurs. Range effectiveness falls exponentially. Casualties reduce shooting linearly and melee effectiveness polynomially. Coefficients live in [model.md](model.md).
 
 ### Charge, response and melee — APP-023 · charge, rolls
 
 1. Offer Charge separately. Select enemy, measure distance, ask whether the attack is frontal, flank or rear, and confirm the order. Resolve willingness and approach before promising contact.
-2. For an eligible frontal response, pass to the defender. Show charge facts and choices to decline or fire. Longer approaches improve defensive fire. If accepted, resolve the required attack before contact. For flank or rear skip the response entirely. Never reveal the defender’s ammunition by displaying a private reason on the attacker’s screen.
+2. For an eligible frontal response, pass to the defender. Show charge facts and choices to decline or fire. Longer approaches improve defensive fire. If accepted, resolve the required attack before contact. For flank or rear skip the response entirely. Never reveal the defender’s private condition by displaying a private reason on the attacker’s screen.
 3. Persist the reaction and return through a neutral handoff. Follow the engine if the approach ends early. At contact apply the attacker’s energy and intensity bonus and request the attacker’s melee roll. Do not reuse a defensive roll.
 4. Show physical instructions, losses and any removal or follow-up prompt permitted by the ruling. Test closing the browser after defensive fire and before melee. Neither the defender’s expenditure nor roll can occur twice.
 
@@ -103,7 +103,7 @@ Display identity, leadership, strategy, courage, health, next activation, comman
 | Rally | Choose an eligible friendly unit and use the shared dice prompt. Leadership influences morale recovery. |
 | Strategize | Review the friendly army affected. Show the temporary reduction in action times and expiry. Strategy governs effectiveness. |
 | Reinforce | Select a recipient with casualties and check reserves. Ask “Is any enemy closer to this unit’s own board edge than this unit is?” Yes prevents reinforcement. Equal distance alone does not. Require a human answer. Replace casualties, spend reserves as approved and keep morale unchanged. |
-| Supply | Select the recipient, check the shared supplies pool, restore ammunition, raise morale and refresh permitted fire orders. Leave reserves untouched. |
+| Supply | Select the recipient, check the shared supplies pool and raise morale. Leave reserves untouched. |
 | Lead a Unit | Select an eligible unit. Link both records and show the morale and bravery benefit while attached. Courage affects bravery. |
 | Leave a Unit | Show the attachment being ended and remove its temporary effects. Other orders become possible on later activations. |
 
@@ -171,7 +171,7 @@ When a decision arrives, record its scope, source, examples and boundary tests. 
 | --- | --- |
 | Two players choose forces, edit year, lock distinct entrances and enter | Valid budget and labels, no cross-side disclosure, correct blocked entry and one placement per unit |
 | Activate, rout, refuse, move partway, Rest and recover from fire | Clock and order sequence match the fixture. Removed actors never return. No wall-clock advance. |
-| Fire through ammunition thresholds, Supply, charge from three facings, react and reload | Separate accepted rolls, no hidden total or leaked private detail, exactly one reaction where chosen |
+| Fire with Light Fire and Volley Fire, Supply, charge from three facings, react and reload | Separate accepted rolls, no hidden total or leaked private detail, exactly one reaction where chosen |
 | Attach, leave, suffer wounds, Rally, Strategize and Reinforce | Correct action restrictions, expiry and pools. Replacing casualties leaves morale unchanged. |
 | Disconnect after first cache, restart mid-prompt, finish and start again | Same pending decision and outcome, correct winner, terminal lock, working help and intact reader preferences |
 | Repeat a scripted battle in the CLI and comparison screen | Same versioned inputs and event sequence, documented discrepancies and no developer assets in the player build |

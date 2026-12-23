@@ -2,6 +2,8 @@ import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bookmark, BookmarkCheck,
   ChevronLeft, ChevronRight, LayoutGrid, List, Menu, Swords, X, createIcons } from 'lucide'
 import { chapters } from './rules.js'
 import { reference } from './reference.js'
+import { createBattleApp } from './battle/ui.js'
+import { loadSession } from './battle/session.js'
 import './style.css'
 
 const main = document.querySelector('main')
@@ -37,6 +39,8 @@ const stored = read('bookmarks', [])
 const bookmarks = new Set(Array.isArray(stored) ? stored : [])
 let layout = read('layout', 'grid') === 'list' ? 'list' : 'grid'
 let current
+let battleApp
+let battleRoot
 
 function home() {
   return `
@@ -74,8 +78,9 @@ function home() {
       </ol>
       <aside class="companion">
         ${icon('swords')}
-        <p><strong>Battle companion · Coming soon</strong>
-          The app will let you build armies, track the battle clock and resolve unit actions at the table.</p>
+        <p><strong>Battle companion</strong>
+          Build armies, track the battle clock and resolve unit actions at the table. The rulebook remains available offline.</p>
+        <p><a class="primary" href="#battle">Start a battle ${icon('arrow-right')}</a></p>
       </aside>
     </section>`
 }
@@ -161,15 +166,43 @@ function showPanel(name) {
   panel.scrollTop = 0
 }
 
-function render() {
+function inBattle() {
+  return location.hash === '#battle' || location.hash.startsWith('#battle/')
+}
+
+async function render() {
   if (panel.open) panel.close()
+  const contribute = document.getElementById('contribute')
+  const battleButton = document.querySelector('.battle')
+  if (inBattle()) {
+    current = undefined
+    document.title = 'Battle · Colours & Cannon'
+    contribute.hidden = true
+    contribute.open = false
+    main.innerHTML = '<div id="battle-root"></div>'
+    battleRoot = document.getElementById('battle-root')
+    battleApp = createBattleApp({
+      root: battleRoot,
+      notify,
+      onExit: () => {
+        history.pushState(null, '', '#rulebook')
+        render()
+      },
+    })
+    const saved = await loadSession()
+    battleApp.showHome(Boolean(saved && !saved.winner))
+    document.getElementById('rulebook-link').setAttribute('aria-current', 'location')
+    battleButton?.setAttribute('aria-current', 'page')
+    drawIcons()
+    return
+  }
   current = chapters.find(c => '#' + c.id === location.hash)
   document.title = (current?.title ?? 'Rules of Play') + ' · Colours & Cannon'
-  const contribute = document.getElementById('contribute')
   contribute.hidden = Boolean(current)
   if (current) contribute.open = false
   main.innerHTML = current ? reader(current) : home()
   document.getElementById('rulebook-link').setAttribute('aria-current', current ? 'location' : 'page')
+  battleButton?.removeAttribute('aria-current')
   drawIcons()
 }
 

@@ -3,7 +3,7 @@ import { chapters } from '../src/rules.js'
 
 test('read in order, follow a cross-reference and return with Back', async ({ page }) => {
   await page.goto('/')
-  await expect(page.getByRole('button', { name: /Start a battle.*Coming soon/i })).toBeDisabled()
+  await expect(page.getByRole('banner').getByRole('link', { name: 'Start a battle' })).toBeVisible()
   const title = page.getByRole('heading', { level: 1 })
   await page.getByRole('link', { name: 'Start reading' }).click()
   await expect(title).toHaveText('Building an Army')
@@ -44,6 +44,19 @@ test('remember the chapter layout and open a full rule from quick reference', as
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leaders')
   await expect(page.getByRole('row', { name: /Reinforce/ })).toContainText('regains no morale')
+})
+
+test('quick reference records the two fire orders and omits removed rules', async ({ page }) => {
+  await page.goto('/')
+  await page.getByRole('button', { name: 'Quick reference' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Quick reference' })
+  await expect(dialog).toContainText('Light Fire and Volley Fire')
+  await expect(dialog).toContainText('independent unit type')
+  await expect(dialog).toContainText('no minimum distance from the enemy')
+  await expect(dialog).toContainText('Rest recovers morale and energy')
+  await expect(dialog).not.toContainText('Sustained Fire')
+  await expect(dialog).not.toContainText('ammunition')
+  await expect(dialog).not.toContainText('12 inches')
 })
 
 test('the catalogue and every chapter fit a phone screen', async ({ page }) => {

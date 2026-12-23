@@ -4,7 +4,7 @@ export const chapters = [
     title: 'Building an Army',
     summary: 'Victory, points, leaders and starting conditions',
     body: `
-      <p><em>Colours &amp; Cannon</em> is a tabletop game for Civil War and Napoleonic battles fought with 15 mm miniatures.</p>
+      <p><em>Colours &amp; Cannon</em> is a tabletop game for Civil War and Napoleonic battles fought with 15 mm miniatures at <strong>regiment scale</strong>. Foot, cavalry and artillery fight as regiments. <strong>Skirmishers</strong> are an independent unit type, distinct from foot troop regiments.</p>
       <aside><strong>Victory.</strong> The battle ends as soon as one side has routed <strong>50% of the opposing units</strong>. That side wins.</aside>
 
       <h2>Choose your forces</h2>
@@ -12,7 +12,7 @@ export const chapters = [
       <ol>
         <li>Choose the year of the battle. It determines which armies, units and leaders are available.</li>
         <li>Select <strong>2–3 leaders per army</strong>. Each should be a historical figure available in the chosen year.</li>
-        <li>Choose your army’s starting conditions below and select your units. The limits on how many units of each type you can take reflect historical army composition.</li>
+        <li>Choose your army’s starting conditions below and select your units. Foot troops are taken as regiments. Skirmishers are chosen separately and do not count as foot regiments. The limits on how many units of each type you can take reflect historical army composition.</li>
       </ol>
 
       <h2>Starting conditions</h2>
@@ -36,7 +36,7 @@ export const chapters = [
       <p>Mark four entrances on each side of the battlefield. Label them <strong>A, B, C and D</strong>. Place the entrances on roads wherever possible.</p>
 
       <h2>Assign each unit an entrance</h2>
-      <p>Both players secretly choose an entrance for each of their units. The battle app will let each player make these choices privately.</p>
+      <p>Both players secretly choose an entrance for each of their units. The battle companion lets each player make these choices privately.</p>
 
       <h2>Enter the battlefield</h2>
       <p>Every unit enters through its chosen entrance using a <a href="#movement">March Move</a>. Check the conditions for marching along the entire route.</p>
@@ -61,10 +61,10 @@ export const chapters = [
       <h2>Unit actions</h2>
       <ul>
         <li><a href="#movement">Movement and rest</a> include March Move, Standard Move, Fast Move and Rest.</li>
-        <li><a href="#fire">Ranged fire</a> includes Light Fire, Sustained Fire and Volley Fire.</li>
+        <li><a href="#fire">Ranged fire</a> includes Light Fire and Volley Fire.</li>
         <li><a href="#charge">Charge</a> is a separate action to engage the enemy in melee.</li>
       </ul>
-      <p>The battle app will track time and unit stats, announce the next activation and show the available actions and the unit’s willingness to act.</p>
+      <p>The battle companion tracks time and unit stats, announces the next activation and shows the available actions and the unit’s willingness to act.</p>
     `,
   },
   {
@@ -82,19 +82,19 @@ export const chapters = [
       <table>
         <thead><tr><th scope="col">Action</th><th scope="col">Effect</th></tr></thead>
         <tbody>
-          <tr><th scope="row">March Move</th><td>The fastest move. It uses a normal amount of energy. Both marching conditions below must apply.</td></tr>
+          <tr><th scope="row">March Move</th><td>The fastest move. It uses a normal amount of energy. The marching condition below must apply.</td></tr>
           <tr><th scope="row">Standard Move</th><td>The unit may move under enemy fire. It uses a normal amount of energy.</td></tr>
           <tr><th scope="row">Fast Move</th><td>The unit may move under enemy fire. It covers the same distance in less time than a Standard Move but uses a great deal of energy.</td></tr>
-          <tr><th scope="row">Rest</th><td>The unit recovers morale.</td></tr>
+          <tr><th scope="row">Rest</th><td>The unit recovers morale and energy.</td></tr>
         </tbody>
       </table>
 
       <h2>When can a unit march?</h2>
-      <p>A unit may march only if it meets both conditions.</p>
+      <p>A unit may march if it meets this condition. There is no minimum distance from the enemy.</p>
       <ul>
         <li><strong>Time since enemy fire.</strong> After coming under fire, the unit must wait <strong>1–2 hours of <a href="#activation">battle time</a></strong> before marching. Better-trained units can march again sooner.</li>
-        <li><strong>Distance from the enemy.</strong> The unit must stay outside <strong>12 inches</strong> of every enemy unit at the start, throughout the move and at the end.</li>
       </ul>
+      <aside><strong>Examples.</strong> A unit that routs on activation is removed before any order. A long Standard Move may succeed for part of the distance and then stop. A March Move may pass close to an enemy; only the wait after incoming fire can forbid it.</aside>
     `,
   },
   {
@@ -103,7 +103,7 @@ export const chapters = [
     summary: 'Attack rolls, Rally and the hidden die',
     body: `
       <p>For every attack and every <a href="#leaders">Rally</a> action, roll two six-sided dice <strong>(2d6)</strong>. A third six-sided die <strong>(1d6)</strong> is rolled in secret and added to your roll. The action uses the total of all three dice <strong>(3d6)</strong>.</p>
-      <aside><strong>Coming soon.</strong> The battle app will let you roll 2d6 on your phone or enter the result of a physical roll. It will roll the hidden die and add it to your result.</aside>
+      <aside>The battle companion lets you roll 2d6 on your phone or enter the result of a physical roll. It rolls the hidden die and adds it to your result. The hidden die is never shown.</aside>
 
       <h2>Read the result</h2>
       <p>The totals follow a bell curve. The expected outcome depends on the action and the <a href="#units">core and situational stats</a> involved.</p>
@@ -117,27 +117,19 @@ export const chapters = [
   {
     id: 'fire',
     title: 'Ranged Fire',
-    summary: 'Fire orders and ammunition shortages',
+    summary: 'Light Fire and Volley Fire',
     body: `
-      <p>Choose an available fire order and make an <a href="#rolls">attack roll</a>. Ranged attack strength determines how many casualties the unit is likely to inflict. Effectiveness falls exponentially as range increases.</p>
+      <p>Choose an available fire order and make an <a href="#rolls">attack roll</a>. There are two fire types: <strong>Light Fire</strong> and <strong>Volley Fire</strong>. Ranged attack strength determines how many casualties the unit is likely to inflict. Effectiveness falls exponentially as range increases.</p>
 
       <h2>Fire orders</h2>
       <table>
         <thead><tr><th scope="col">Order</th><th scope="col">Cost and effect</th></tr></thead>
         <tbody>
-          <tr><th scope="row">Light Fire</th><td>Uses little ammunition and little energy. It causes few casualties and little morale loss, but the target takes longer to complete actions.</td></tr>
-          <tr><th scope="row">Sustained Fire</th><td>Uses more ammunition than Light Fire and causes minor casualties. Over time, the target loses morale and takes longer to complete actions.</td></tr>
-          <tr><th scope="row">Volley Fire</th><td>Uses a great deal of ammunition and more energy. It can cause major casualties. An effective volley can greatly reduce the target’s morale.</td></tr>
+          <tr><th scope="row">Light Fire</th><td>Uses little energy. It causes few casualties and little morale loss, but the target takes longer to complete actions.</td></tr>
+          <tr><th scope="row">Volley Fire</th><td>Uses more energy. It can cause major casualties. An effective volley can greatly reduce the target’s morale.</td></tr>
         </tbody>
       </table>
-
-      <h2>As ammunition runs low</h2>
-      <ol>
-        <li>The unit loses <strong>Volley Fire</strong> and suffers a small morale penalty.</li>
-        <li>As ammunition falls further, the unit also loses <strong>Sustained Fire</strong> and suffers another morale penalty.</li>
-        <li>At an even lower level, the unit also loses <strong>Light Fire</strong>.</li>
-      </ol>
-      <p>A leader can use <a href="#leaders">Supply</a> to give a unit ammunition and raise its morale.</p>
+      <p>A leader can use <a href="#leaders">Supply</a> to raise a unit’s morale.</p>
     `,
   },
   {
@@ -149,7 +141,7 @@ export const chapters = [
 
       <h2>Defensive fire</h2>
       <p>As the charging unit approaches, the defender may fire at it. The longer the charge, the more effective this defensive fire becomes.</p>
-      <aside><strong>Flank or rear.</strong> The defender cannot fire at a unit charging its flank or rear. The battle app will ask which facing is under attack.</aside>
+      <aside><strong>Flank or rear.</strong> The defender cannot fire at a unit charging its flank or rear. The battle companion asks which facing is under attack.</aside>
 
       <h2>Melee bonus</h2>
       <p>Once the units engage in melee, the charging unit gains a bonus to its melee attack strength. The bonus depends on the charging unit’s <a href="#units">energy and intensity</a>.</p>
@@ -174,7 +166,7 @@ export const chapters = [
           <tr><th scope="row">Rally</th><td>Increase a unit’s morale. Make a <a href="#rolls">Rally roll</a>.</td></tr>
           <tr><th scope="row">Strategize</th><td>For a limited time, all friendly units take slightly less time to complete their actions.</td></tr>
           <tr><th scope="row">Reinforce</th><td>Replace casualties in an eligible unit. <strong>The unit regains no morale.</strong> The army’s reserves limit how many times its leaders may use Reinforce in a battle.</td></tr>
-          <tr><th scope="row">Supply</th><td>Give a unit ammunition and raise its morale. The army’s leaders share a limited stock of supplies for the entire battle.</td></tr>
+          <tr><th scope="row">Supply</th><td>Raise a unit’s morale. The army’s leaders share a limited stock of supplies for the entire battle.</td></tr>
           <tr><th scope="row">Lead a Unit</th><td>Raise the unit’s morale and bravery for the duration of the leader’s command.</td></tr>
           <tr><th scope="row">Leave a Unit</th><td>End the leader’s command of the unit. The leader may take other actions later.</td></tr>
         </tbody>
@@ -208,7 +200,7 @@ export const chapters = [
     summary: 'Unit capabilities and changing battlefield conditions',
     body: `
       <h2>Core stats</h2>
-      <p>These describe what a unit can do.</p>
+      <p>These describe what a unit can do. Every stat is stored on a 0–1 scale and shown as a whole-number percentage.</p>
       <table>
         <thead><tr><th scope="col">Stat</th><th scope="col">Effect</th></tr></thead>
         <tbody>
@@ -220,17 +212,19 @@ export const chapters = [
         </tbody>
       </table>
 
+      <h2>Unit types</h2>
+      <p>The game is fought at regiment scale. A foot unit is a regiment of infantry. Cavalry and artillery likewise represent formed bodies of that scale. Skirmishers are an independent unit type. They are not a kind of foot regiment and they keep their own historical limits.</p>
+
       <h2>Situational stats</h2>
-      <p>These describe the unit’s current condition.</p>
+      <p>These describe the unit’s current condition. Values are shown as percentages rounded to the nearest whole number.</p>
       <table>
         <thead><tr><th scope="col">Stat</th><th scope="col">Meaning</th></tr></thead>
         <tbody>
           <tr><th scope="row">Next activation</th><td>The time in minutes from the start of the battle when the unit next becomes <a href="#activation">active</a>.</td></tr>
-          <tr><th scope="row">Morale</th><td>Ranges from 0% to 100%. At 100% the unit has full morale. Lower morale increases the risk of routing or refusing an order.</td></tr>
-          <tr><th scope="row">Energy</th><td>A percentage. The lower the unit’s energy, the longer its actions take.</td></tr>
-          <tr><th scope="row">Casualties</th><td>The percentage of the unit lost. Casualties lower morale. Replacing them with <a href="#leaders">Reinforce</a> does not restore morale. As losses mount, ranged effectiveness declines linearly and melee effectiveness declines according to a polynomial curve.</td></tr>
+          <tr><th scope="row">Morale</th><td>Ranges from 0% to 100%. At 100% the unit has full morale. Lower morale increases the risk of routing or refusing an order. On the unit card, morale appears as a coloured circle: green, yellow, red or dark red.</td></tr>
+          <tr><th scope="row">Energy</th><td>A percentage. The lower the unit’s energy, the longer its actions take. Energy uses the same coloured circle as morale. <a href="#movement">Rest</a> recovers energy as well as morale.</td></tr>
+          <tr><th scope="row">Casualties</th><td>The percentage of the unit lost. Casualties lower morale. Replacing them with <a href="#leaders">Reinforce</a> does not restore morale. As losses mount, ranged effectiveness declines linearly and melee effectiveness declines according to a polynomial curve. Casualties appear as a coloured circle, with a fresh unit shown in green.</td></tr>
           <tr><th scope="row">Cover</th><td>Light, medium or heavy. Examples of cover include a stone wall, a trench and woods.</td></tr>
-          <tr><th scope="row">Ammunition</th><td>The amount the unit has left. <a href="#fire">Shortages</a> limit fire orders and affect morale.</td></tr>
           <tr><th scope="row">Status</th><td>A unit <strong>in play</strong> remains on the battlefield. A <strong>routed</strong> unit has been removed from play.</td></tr>
         </tbody>
       </table>
