@@ -41,6 +41,7 @@ test('rule 2: only light fire and volley fire remain', () => {
 
 test('rule 3: march move has no distance-from-enemy requirement', () => {
   assert.match(rulesText, /no minimum distance from the enemy/)
+  assert.match(rulesText, /how many inches the unit can move/)
   assert.doesNotMatch(rulesText, /12 inches/)
   const session = toBattle()
   let next = session.prompt?.kind === 'pass' ? ready(session) : session
@@ -124,5 +125,10 @@ test('source files contain no sustained fire or ammunition tracking', () => {
     try { text = readFileSync(file, 'utf8') } catch { continue }
     assert.doesNotMatch(text, /Sustained Fire/, file)
     assert.doesNotMatch(text, /ammunition/i, file)
+  }
+  for (const file of ['src/rules.js', 'src/reference.js', 'src/engine/engine.js', 'src/engine/model.js', 'src/battle/ui.js']) {
+    const text = readFileSync(file, 'utf8')
+    assert.doesNotMatch(text, /\bSupply\b/, file)
+    assert.doesNotMatch(text, /supplies/, file)
   }
 })

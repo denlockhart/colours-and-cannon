@@ -1,4 +1,4 @@
-import { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bookmark, BookmarkCheck,
+import { ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck,
   ChevronLeft, ChevronRight, LayoutGrid, List, Menu, Swords, X, createIcons } from 'lucide'
 import { chapters } from './rules.js'
 import { reference } from './reference.js'
@@ -10,7 +10,7 @@ import './style.css'
 const main = document.querySelector('main')
 const panel = document.querySelector('dialog')
 const message = document.querySelector('#message')
-const icons = { ArrowLeft, ArrowRight, ArrowUp, BookOpen, Bookmark, BookmarkCheck,
+const icons = { ArrowLeft, ArrowRight, BookOpen, Bookmark, BookmarkCheck,
   ChevronLeft, ChevronRight, LayoutGrid, List, Menu, Swords, X }
 
 const icon = name => `<i data-lucide="${name}"></i>`

@@ -402,6 +402,5 @@ export function expandArmy(draft, year, side) {
     leaders: draft.leaders.map(id => ({ profileId: id })),
     units,
     reserves: MODEL.pools.reserves,
-    supplies: MODEL.pools.supplies,
   }
 }

@@ -39,7 +39,7 @@ export const chapters = [
       <p>Both players secretly choose an entrance for each of their units. The battle companion lets each player make these choices privately.</p>
 
       <h2>Enter the battlefield</h2>
-      <p>Every unit enters through its chosen entrance using a <a href="#movement">March Move</a>. Check the conditions for marching along the entire route.</p>
+      <p>Every unit enters through its chosen entrance using a <a href="#movement">March Move</a>. The companion states how many inches the unit can move toward its destination. Check the conditions for marching along the entire route.</p>
     `,
   },
   {
@@ -72,10 +72,10 @@ export const chapters = [
     title: 'Movement & Rest',
     summary: 'Movement, marching and morale recovery',
     body: `
-      <p>Use the indicated distance in inches as a guide. You may order a shorter or longer move.</p>
+      <p>The companion states how many inches the unit can move toward the destination. That allowance depends on unit type, training, energy and casualties. You may order a shorter move, up to that allowance.</p>
       <ul>
         <li><strong>Shorter moves</strong> are highly likely to succeed.</li>
-        <li><strong>Longer moves</strong> carry an increasing risk of refusal as the distance grows. The unit may refuse before moving, or it may move partway and then refuse to continue.</li>
+        <li><strong>Longer moves</strong>, up to the allowance, carry an increasing risk of refusal as the distance grows. The unit may refuse before moving, or it may move partway and then refuse to continue.</li>
       </ul>
 
       <h2>Choose an action</h2>
@@ -129,7 +129,7 @@ export const chapters = [
           <tr><th scope="row">Volley Fire</th><td>Uses more energy. It can cause major casualties. An effective volley can greatly reduce the target’s morale.</td></tr>
         </tbody>
       </table>
-      <p>A leader can use <a href="#leaders">Supply</a> to raise a unit’s morale.</p>
+      <p>A leader can use <a href="#leaders">Rally</a> to raise a unit’s morale.</p>
     `,
   },
   {
@@ -166,7 +166,6 @@ export const chapters = [
           <tr><th scope="row">Rally</th><td>Increase a unit’s morale. Make a <a href="#rolls">Rally roll</a>.</td></tr>
           <tr><th scope="row">Strategize</th><td>For a limited time, all friendly units take slightly less time to complete their actions.</td></tr>
           <tr><th scope="row">Reinforce</th><td>Replace casualties in an eligible unit. <strong>The unit regains no morale.</strong> The army’s reserves limit how many times its leaders may use Reinforce in a battle.</td></tr>
-          <tr><th scope="row">Supply</th><td>Raise a unit’s morale. The army’s leaders share a limited stock of supplies for the entire battle.</td></tr>
           <tr><th scope="row">Lead a Unit</th><td>Raise the unit’s morale and bravery for the duration of the leader’s command.</td></tr>
           <tr><th scope="row">Leave a Unit</th><td>End the leader’s command of the unit. The leader may take other actions later.</td></tr>
         </tbody>

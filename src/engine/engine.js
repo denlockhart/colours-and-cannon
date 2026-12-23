@@ -1,7 +1,7 @@
 /** Shared battle engine. Runs under Node with no DOM, storage or network. */
 
 import { resolveRoll } from './dice.js'
-import { MODEL, actionMinutes, meleePower, routChance, shootingPower, willingness } from './model.js'
+import { MODEL, actionMinutes, meleePower, moveAllowance, routChance, shootingPower, willingness } from './model.js'
 import {
   MODEL_VERSION, RULES_VERSION, ROSTER_VERSION, SCHEMA_VERSION,
   addStat, clampInt, quantizeStat,
@@ -13,7 +13,7 @@ import { resolveSideColors } from './colors.js'
 
 const SIDES = ['blue', 'red']
 const UNIT_ACTIONS = ['marchMove', 'standardMove', 'fastMove', 'rest', 'lightFire', 'volleyFire', 'charge']
-const LEADER_ACTIONS = ['leaderMove', 'rally', 'strategize', 'reinforce', 'supply', 'lead', 'leave']
+const LEADER_ACTIONS = ['leaderMove', 'rally', 'strategize', 'reinforce', 'lead', 'leave']
 const FIRE_ORDERS = ['lightFire', 'volleyFire']
 
 export function createSession({ year, blue, red, seed } = {}) {
@@ -117,7 +117,6 @@ function hydrateArmy(draftArmy, year, side, rng) {
     conditions: { ...expanded.conditions },
     hundredths: expanded.hundredths,
     reserves: expanded.reserves,
-    supplies: expanded.supplies,
     startingUnits: units.length,
     units,
     leaders,
@@ -129,6 +128,7 @@ export function applyCommand(session, command) {
   if (session.receipts[command.submissionId]) {
     return { session, outcome: session.receipts[command.submissionId], replayed: true }
   }
+  session = recoverRetiredOrder(session)
   if (session.winner) return fail(session, 'The battle is over.')
   if (command.expectedRevision != null && command.expectedRevision !== session.revision) {
     return fail(session, 'This decision is out of date. Reload the current prompt.')
@@ -258,26 +258,25 @@ function resolveEntrances(state, prompt, command) {
 
 function resolveEntry(state, prompt, command, rng) {
   const unit = findUnit(state, prompt.actor)
-  if (command.action !== 'marchMove') throw new Error('Enter with a March Move.')
-  const distance = clampInt(command.facts?.distanceInches, 1, 48)
-  const blocked = Boolean(command.facts?.blocked)
-  if (blocked) {
-    unit.status = 'inPlay'
-    unit.arrived = true
-    unit.nextMinute = state.minute + 20
-    return {
-      publicText: `${unit.label} found the entrance obstructed and formed just inside the table.`,
-      instruction: `Place ${unit.label} at entrance ${unit.entrance} and acknowledge.`,
-      actor: unit.id,
-    }
+  if (command.action !== 'marchMove' && command.action !== 'enter') {
+    throw new Error('Choose a march distance and complete entry.')
   }
+  const allowance = moveAllowance(unit, 'marchMove')
+  const requested = Number(command.facts?.distanceInches ?? allowance)
+  if (!Number.isFinite(requested) || requested < 1) throw new Error('Enter a march distance of at least 1 inch.')
+  if (requested > allowance) {
+    throw new Error(`The unit can move ${allowance} inches toward the destination.`)
+  }
+  const distance = clampInt(requested, 1, allowance)
   applyMove(state, unit, 'marchMove', distance, rng, { entry: true })
   unit.status = 'inPlay'
   unit.arrived = true
   return {
-    publicText: `${unit.label} entered at ${unit.entrance}.`,
-    instruction: `March ${unit.label} on from entrance ${unit.entrance}.`,
+    publicText: `${unit.label} entered at entrance ${unit.entrance}.`,
+    instruction: `Move ${unit.label} ${distance} inches on from entrance ${unit.entrance}.`,
     actor: unit.id,
+    distance,
+    allowance,
   }
 }
 
@@ -309,19 +308,27 @@ function resolveOrder(state, prompt, command, rng) {
   const legal = unitActions(state, actor).find(item => item.id === action)
   if (!legal?.available) throw new Error(legal?.reason || 'That action is not available.')
 
+  // Movement and Charge collect table distance first. Willingness uses that
+  // distance, so a longer order is riskier than a short one.
+  if (['marchMove', 'standardMove', 'fastMove', 'charge'].includes(action)) {
+    state.pending = { action, actor: actor.id, facts: { ...(command.facts || {}) } }
+    state.prompt = factsPrompt(state, actor, action)
+    return { publicText: `${actor.label} will attempt ${actionLabel(action)}.`, hold: true, actor: actor.id }
+  }
+
   const refuse = maybeRefuse(actor, action, command.facts, rng)
   if (refuse === 'full') {
     spendTime(state, actor, action, 4)
     actor.morale = addStat(actor.morale, -0.04)
     return {
       publicText: `${actor.label} refused the order.`,
-      instruction: `Do not move ${actor.label}.`,
+      instruction: `${actor.label} holds position.`,
       refused: true,
       actor: actor.id,
     }
   }
 
-  if (['marchMove', 'standardMove', 'fastMove', 'charge', 'lightFire', 'volleyFire'].includes(action)) {
+  if (FIRE_ORDERS.includes(action)) {
     state.pending = { action, actor: actor.id, facts: { ...(command.facts || {}) }, partial: refuse === 'partial' }
     state.prompt = factsPrompt(state, actor, action)
     return { publicText: `${actor.label} will attempt ${actionLabel(action)}.`, hold: true, actor: actor.id }
@@ -350,20 +357,39 @@ function resolveFacts(state, prompt, command, rng) {
   if (actor.kind === 'leader') return finishLeader(state, actor, action, command, rng)
 
   if (['marchMove', 'standardMove', 'fastMove'].includes(action)) {
-    const distance = clampInt(command.facts?.distanceInches, 0, 48)
+    const allowance = moveAllowance(actor, action)
+    const requested = Number(command.facts?.distanceInches)
+    if (!Number.isFinite(requested) || requested < 0) throw new Error('Enter a move distance in inches.')
+    if (requested > allowance) {
+      throw new Error(`The unit can move ${allowance} inches toward the destination.`)
+    }
+    const distance = clampInt(requested, 0, allowance)
     if (action === 'marchMove') {
       if (!canMarch(state, actor)) throw new Error(marchReason(state, actor))
       if (command.facts?.pathClear === false) throw new Error('The march path is not clear. Choose another order or wait.')
     }
     if (command.facts?.cover) actor.cover = normalizeCover(command.facts.cover)
-    const moved = pending.partial ? Math.max(0, Math.round(distance / 2)) : distance
+    const refuse = maybeRefuse(actor, action, { distanceInches: distance }, rng)
+    if (refuse === 'full') {
+      spendTime(state, actor, action, 4)
+      actor.morale = addStat(actor.morale, -0.04)
+      state.pending = null
+      return {
+        publicText: `${actor.label} refused the order.`,
+        instruction: `${actor.label} holds position.`,
+        refused: true,
+        actor: actor.id,
+      }
+    }
+    const moved = refuse === 'partial' ? Math.max(0, Math.round(distance / 2)) : distance
     applyMove(state, actor, action, moved, rng)
     state.pending = null
     return {
       publicText: `${actor.label} completed ${actionLabel(action)}.`,
-      instruction: moved === 0 ? `Do not move ${actor.label}.` : `Move ${actor.label} ${moved} inches.`,
+      instruction: moved === 0 ? `${actor.label} holds position.` : `Move ${actor.label} ${moved} inches.`,
       actor: actor.id,
       distance: moved,
+      allowance,
     }
   }
 
@@ -381,10 +407,29 @@ function resolveFacts(state, prompt, command, rng) {
   if (action === 'charge') {
     const target = findUnit(state, command.facts?.targetId)
     if (!target || target.side === actor.side || target.status !== 'inPlay') throw new Error('Choose an enemy unit to charge.')
-    const distance = clampInt(command.facts?.distanceInches, 1, 36)
+    const allowance = moveAllowance(actor, 'charge')
+    const requested = Number(command.facts?.distanceInches)
+    if (!Number.isFinite(requested) || requested < 1) throw new Error('Enter a charge distance of at least 1 inch.')
+    if (requested > allowance) {
+      throw new Error(`The unit can move ${allowance} inches toward the destination.`)
+    }
+    const distance = clampInt(requested, 1, allowance)
     const facing = command.facts?.facing
     if (!['frontal', 'flank', 'rear'].includes(facing)) throw new Error('Declare a frontal, flank or rear charge.')
-    state.pending = { ...pending, facts: { targetId: target.id, distance, facing } }
+    const refuse = maybeRefuse(actor, 'charge', { distanceInches: distance }, rng)
+    if (refuse === 'full') {
+      spendTime(state, actor, 'charge', 4)
+      actor.morale = addStat(actor.morale, -0.04)
+      state.pending = null
+      return {
+        publicText: `${actor.label} refused the charge.`,
+        instruction: `${actor.label} holds position.`,
+        refused: true,
+        actor: actor.id,
+      }
+    }
+    const approach = refuse === 'partial' ? Math.max(1, Math.round(distance / 2)) : distance
+    state.pending = { ...pending, facts: { targetId: target.id, distance: approach, facing }, partial: refuse === 'partial' }
     if (facing === 'frontal') {
       state.prompt = defendPrompt(state, target, actor, distance)
       state.passTo = target.side
@@ -435,7 +480,6 @@ function resolveDice(state, prompt, command, rng) {
     inflict(state, actor, quantizeStat(MODEL.meleeCasualtyScale * meleePower(target) * 0.45), 0.05)
     actor.energy = addStat(actor.energy, -MODEL.energyCost.charge)
     spendTime(state, actor, 'charge', pending.facts.distance)
-    if (target.status !== 'routed' && (target.casualties >= 0.85 || target.morale <= 0.08)) routUnit(state, target)
     state.pending = null
     const meleeNotice = target.status === 'routed' ? ` ${routNotice(state.armies[target.side])}` : ''
     return playerRollOutcome(actor, 'charge', roll, {
@@ -458,26 +502,27 @@ function resolveDice(state, prompt, command, rng) {
 
   if (pending?.action === 'defendFire') {
     const charger = findUnit(state, pending.facts.chargerId)
-    const spec = MODEL.fire.lightFire
+    const fireOrder = pending.facts.fireOrder === 'volleyFire' ? 'volleyFire' : 'lightFire'
+    const spec = MODEL.fire[fireOrder]
     const bonus = MODEL.defensiveFireBonus(pending.facts.distance)
     const hit = quantizeStat((spec.casualties + bonus) * shootingPower(actor) * (0.55 + 0.8 * quality))
     inflict(state, charger, hit, spec.morale)
     charger.lastFiredUpon = state.minute
     actor.energy = addStat(actor.energy, -spec.energy)
+    spendTime(state, actor, fireOrder)
     state.pending = { action: 'charge', actor: charger.id, facts: pending.facts.chargeFacts }
-    if (charger.casualties >= 0.7 || charger.morale <= 0.1) {
-      routUnit(state, charger)
+    if (charger.status === 'routed') {
       state.pending = null
       spendTime(state, charger, 'charge', pending.facts.distance)
-      return playerRollOutcome(actor, 'lightFire', roll, {
+      return playerRollOutcome(actor, fireOrder, roll, {
         publicText: `${actor.label} broke the charge with defensive fire.`,
-        instruction: `Remove ${charger.label} if it can no longer continue. ${routNotice(state.armies[charger.side])}`,
+        instruction: `Remove ${charger.label} from the table. ${routNotice(state.armies[charger.side])}`,
       })
     }
     state.prompt = dicePrompt(state, charger, 'charge')
     state.prompt.follow = 'melee'
     state.passTo = charger.side
-    return playerRollOutcome(actor, 'lightFire', roll, {
+    return playerRollOutcome(actor, fireOrder, roll, {
       publicText: `${actor.label} fired at the charging ${charger.label}.`,
       instruction: `Pass the phone back to ${labelSide(state, charger.side)} for the melee roll.`,
       hold: true,
@@ -506,6 +551,7 @@ function resolveDefend(state, prompt, command, rng) {
       chargerId: state.pending.actor,
       distance: state.pending.facts.distance,
       chargeFacts: state.pending.facts,
+      fireOrder: command.action,
     },
   }
   state.prompt = dicePrompt(state, defender, command.action)
@@ -513,9 +559,9 @@ function resolveDefend(state, prompt, command, rng) {
 }
 
 function resolveAck(state, command) {
-  if (command.action !== 'ack') throw new Error('Acknowledge the tabletop step.')
+  if (command.action !== 'ack') throw new Error('Confirm the tabletop step.')
   state.nextPrompt = null
-  return { publicText: 'Acknowledged.', instruction: null }
+  return { publicText: 'Table step confirmed.', instruction: null }
 }
 
 function beginLeader(state, leader, action, command, rng) {
@@ -568,19 +614,6 @@ function finishLeader(state, leader, action, command, rng) {
     return {
       publicText: `${leader.label} reinforced ${target.label}.`,
       instruction: `Replace figures in ${target.label}. Morale does not recover.`,
-      actor: leader.id,
-    }
-  }
-  if (action === 'supply') {
-    if (army.supplies <= 0) throw new Error('No supplies remain.')
-    const target = friendlyUnit(state, leader, command.facts?.targetId)
-    target.morale = addStat(target.morale, MODEL.supplyMorale)
-    army.supplies -= 1
-    spendTime(state, leader, 'supply')
-    state.pending = null
-    return {
-      publicText: `${leader.label} supplied ${target.label}.`,
-      instruction: `${target.label} recovers morale from the army supplies.`,
       actor: leader.id,
     }
   }
@@ -698,7 +731,6 @@ export function leaderActions(state, leader) {
     if (id === 'lead' && (leader.health === 'light' || leader.health === 'heavy')) return { id, available: false, reason: 'A wounded leader cannot lead a unit.' }
     if (id === 'rally' && leader.health === 'heavy') return { id, available: false, reason: 'A heavily wounded leader cannot rally.' }
     if (id === 'reinforce' && state.armies[leader.side].reserves <= 0) return { id, available: false, reason: 'No reserves remain.' }
-    if (id === 'supply' && state.armies[leader.side].supplies <= 0) return { id, available: false, reason: 'No supplies remain.' }
     return { id, available: true, reason: null }
   })
 }
@@ -819,7 +851,8 @@ function entryPrompt(state, unit) {
     actor: unit.id,
     title: `Enter ${unit.label}`,
     entrance: unit.entrance,
-    suggested: MODEL.suggested.marchMove,
+    suggested: moveAllowance(unit, 'marchMove'),
+    allowance: moveAllowance(unit, 'marchMove'),
   }
 }
 
@@ -853,7 +886,10 @@ function factsPrompt(state, actor, action) {
     actor: actor.id,
     action,
     title: actionLabel(action),
-    suggested: MODEL.suggested[action] || (action === 'leaderMove' ? 18 : 8),
+    suggested: actor.kind === 'unit' && MODEL.actionPace[action]
+      ? moveAllowance(actor, action)
+      : (MODEL.suggested[action] || (action === 'leaderMove' ? 18 : 8)),
+    allowance: actor.kind === 'unit' && MODEL.actionPace[action] ? moveAllowance(actor, action) : undefined,
     enemies: enemyUnits(state, actor.side),
     friends: friendlyUnits(state, actor.side),
   }
@@ -947,6 +983,21 @@ function publicPrompt(state, side) {
   if (copy.kind === 'order' && side) {
     const actor = findActor(state, copy.actor)
     copy.actorView = actor.kind === 'unit' ? unitView(actor, true) : leaderView(actor, true)
+    copy.actions = actor.kind === 'unit' ? unitActions(state, actor) : leaderActions(state, actor)
+  }
+  if (copy.kind === 'entry' && side) {
+    const unit = findUnit(state, copy.actor)
+    if (unit) {
+      copy.allowance = moveAllowance(unit, 'marchMove')
+      copy.suggested = copy.allowance
+    }
+  }
+  if (copy.kind === 'facts' && side && copy.allowance == null && MODEL.actionPace[copy.action]) {
+    const actor = findUnit(state, copy.actor)
+    if (actor) {
+      copy.allowance = moveAllowance(actor, copy.action)
+      copy.suggested = copy.allowance
+    }
   }
   return copy
 }
@@ -958,7 +1009,6 @@ function armyView(army, owner) {
     armyName: armyById(army.armyId)?.name || army.armyId,
     hundredths: owner ? army.hundredths : undefined,
     reserves: owner ? army.reserves : undefined,
-    supplies: owner ? army.supplies : undefined,
     startingUnits: army.startingUnits,
     units: army.units.map(unit => unitView(unit, owner)),
     leaders: army.leaders.map(leader => leaderView(leader, owner)),
@@ -1110,7 +1160,6 @@ function actionLabel(action) {
     rally: 'Rally',
     strategize: 'Strategize',
     reinforce: 'Reinforce',
-    supply: 'Supply',
     lead: 'Lead a Unit',
     leave: 'Leave a Unit',
   }[action] || action
@@ -1124,8 +1173,19 @@ function fail(session, message) {
   return { session, error: message, outcome: null, replayed: false }
 }
 
+function recoverRetiredOrder(session) {
+  const pendingSupply = session.pending?.action === 'supply'
+  const promptSupply = session.prompt?.action === 'supply'
+  if (!pendingSupply && !promptSupply) return session
+  const next = clone(session)
+  const actor = findActor(next, next.prompt?.actor || next.pending?.actor)
+  next.pending = null
+  if (actor) next.prompt = orderPrompt(next, actor)
+  return next
+}
+
 export function legalFireOrders() {
   return [...FIRE_ORDERS]
 }
 
-export { UNIT_ACTIONS, LEADER_ACTIONS, FIRE_ORDERS }
+export { UNIT_ACTIONS, LEADER_ACTIONS, FIRE_ORDERS, moveAllowance }

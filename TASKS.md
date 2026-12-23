@@ -4,13 +4,13 @@
 
 **Purpose** — Keep attention on the physical battlefield. Let two opponents play a historical battle on a shared phone without manually scheduling actions, calculating odds or exposing secret choices.
 
-**Current milestone** — The illustrated rulebook remains available offline. A shared-phone battle companion can build armies from the expanded roster, keep secret numbered entrances, run activations and finish on the 50% rout condition. Developers can inspect a live battle on `/dev.html` and run seeded CLI trials. Unit and cost comparison screens are still ahead.
+**Current milestone** — The illustrated rulebook remains available offline. A shared-phone battle companion can build armies from the expanded roster, keep secret numbered entrances, cap each move at a calculated inch allowance, run activations and finish on the 50% rout condition. Developers can inspect a live battle on `/dev.html` and run seeded CLI trials. Unit and cost comparison screens are still ahead.
 
 | Area | What works today | What remains |
 | --- | --- | --- |
-| Game definition | Nine chapters and the quick reference include regiment-scale skirmishers, two fire types, numbered entrances, 1–10 card stats, unknown cover as none, and Rest that recovers morale and energy. | Blind playtesting and later balance review of `playable-2`. |
-| Battle mechanics | A shared Node engine resolves dice, movement, fire, charge, leaders, routs and victory from the `period-2` roster. | Paired CLI comparisons and a later approved balance pass. |
-| Player app | Offline rulebook plus army setup, saved-battle list, army colours, rout bar, 1–10 rings, toggle choices, orders, dice and victory. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
+| Game definition | Nine chapters and the quick reference include regiment-scale skirmishers, two fire types, numbered entrances, 1–10 card stats, unknown cover as none, Rest that recovers morale and energy, and a stated move allowance. Supply is retired. | Blind playtesting and later balance review of `playable-3`. |
+| Battle mechanics | A shared Node engine resolves dice, capped movement, fire, charge, leaders, routs and victory from the `period-2` roster. | Paired CLI comparisons and a later approved balance pass. |
+| Player app | Offline rulebook plus army setup, saved-battle list, army colours, rout bar, 1–10 rings, in-place option changes, move allowances, orders, dice and victory. | Independent playtest audit, then a maintainer-approved public release of battle entry on the live site. |
 | Developer app | Desktop playtest view at `/dev.html` and a seeded command-line runner. Production builds omit both. | Unit and cost comparison screens, trial drill-down and a balance baseline. |
 
 **Every change must maintain this record.** Review purpose, direction, goals, shipped behaviour, current milestone, blockers and next steps against the actual diff. Update this file in the same PR, including evidence on the affected IDs. Follow [the maintenance checklist](AGENTS.md#maintain-the-project-record-on-every-change). A specification, fixture, working integration and public release are different milestones.
@@ -101,3 +101,6 @@ Read [the screen and engine contracts](docs/gameplay.md) alongside the rows. Dev
 | MECH-010 | done | MECH-007 | Expand period coverage | [roster.md](docs/roster.md) and [roster tests](tests/engine/roster.test.js) cover the added Napoleonic armies, leaders, years and halved unit prices. |
 | SIM-001 | done | RULE-001 | Define a reproducible matchup | [developer.md](docs/developer.md) and [fixtures/scenario.json](fixtures/scenario.json) record the scenario format and label illustrative data. |
 | SIM-002 | done | SIM-001, MECH-009 | Run seeded battles from the command line | `npm run simulate` uses the player engine, accepts seed and run count, and reports unfinished runs separately. |
+| RULE-012 | done | RULE-011 | Apply playtest movement, Supply and copy revisions | Chapters, reference and design state a calculated inch allowance, retire Supply, and drop blocked-entry as a separate action. |
+| APP-032 | done | APP-031 | Apply playtest battle UX | In-page choices update without a slide. Pause, back to top, obstructed entry, filler lines and duplicated ack text are gone. Pass the phone is centred. [Playtest browser tests](tests/playtest.spec.js) cover the phone flow. |
+| MECH-013 | done | MECH-009 | Audit combat, movement, clock and victory | [Audit tests](tests/engine/audit.test.js) pin allowances, 0–1 bounds, Rest caps, casualty direction, clock direction and 50% victory. Defensive Volley Fire uses the Volley table. Movement willingness uses the stated distance. |

@@ -17,10 +17,10 @@
 
 export const STAT_MIN = 0
 export const STAT_MAX = 1
-export const MODEL_VERSION = 'playable-2'
-export const RULES_VERSION = '2026-12-23b'
+export const MODEL_VERSION = 'playable-3'
+export const RULES_VERSION = '2026-12-23c'
 export const ROSTER_VERSION = 'period-2'
-export const SCHEMA_VERSION = 2
+export const SCHEMA_VERSION = 3
 export const ARMY_BUDGET_HUNDREDTHS = 10000
 export const ENTRANCES = ['1', '2', '3', '4']
 export const COVER_LEVELS = ['none', 'light', 'medium', 'heavy']

@@ -40,7 +40,7 @@ test('remember the chapter layout and open a full rule from quick reference', as
   await expect(list).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('button', { name: 'Quick reference' }).click()
   const dialog = page.getByRole('dialog', { name: 'Quick reference' })
-  await dialog.getByRole('link', { name: /Reserves & supplies/ }).click()
+  await dialog.getByRole('link', { name: /Reserves/ }).click()
   await expect(dialog).toBeHidden()
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Leaders')
   await expect(page.getByRole('row', { name: /Reinforce/ })).toContainText('regains no morale')
@@ -54,9 +54,10 @@ test('quick reference records the two fire orders and omits removed rules', asyn
   await expect(dialog).toContainText('independent unit type')
   await expect(dialog).toContainText('no minimum distance from the enemy')
   await expect(dialog).toContainText('Rest recovers morale and energy')
+  await expect(dialog).toContainText('how many inches the unit can move')
   await expect(dialog).not.toContainText('Sustained Fire')
   await expect(dialog).not.toContainText('ammunition')
-  await expect(dialog).not.toContainText('12 inches')
+  await expect(dialog).not.toContainText('Supply raises morale')
 })
 
 test('the catalogue and every chapter fit a phone screen', async ({ page }) => {

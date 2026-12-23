@@ -2,7 +2,7 @@
 
 An illustrated field manual and battle companion for Napoleonic and Civil War tabletop battles with 15 mm miniatures. Read the nine chapters in order, follow links between rules or open the quick reference at the table. Bookmarks and the grid or list preference stay in the current browser.
 
-**Play a battle** — start a shared-phone battle, build two armies, assign secret entrances, resolve activations and finish when one side has routed half the opposing units. Saved battles can be resumed, renamed or deleted on the device. The same rules engine runs under Node for tests. Developers can open `/dev.html` from `npm run dev` or run `npm run simulate`.
+**Play a battle** — start a shared-phone battle, build two armies, assign secret entrances, resolve activations and finish when one side has routed half the opposing units. The companion states how many inches a unit can move. Saved battles can be resumed, renamed or deleted on the device. The same rules engine runs under Node for tests. Developers can open `/dev.html` from `npm run dev` or run `npm run simulate`.
 
 ## Why build this?
 

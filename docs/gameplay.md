@@ -31,7 +31,7 @@ Home → new or resume → year and sides → private army review for each playe
 
 Remove private DOM before handing over. Move focus to the neutral heading. Require confirmation before revealing a private screen, including after returning from background, history navigation or reload. Close help and clear live regions. Store only public route names in history. Recompute the viewer from the pending decision. A mistaken recipient can pass again without consuming an action. This protects against accidental disclosure between cooperative players. It cannot prevent inspection of local data by the device owner.
 
-**Shared controls** (APP-011). Use a single primary action, clear side and piece labels, and readable text alongside colour. Prefer choice buttons for categories. For quantities and measurements, show a suggested value, unit, −5, −1, +1, +5 and a correction path for allowed precision. Disable impossible adjustments with reasons. Preserve zero where valid and distinguish missing input. Do not impose a maximum from a suggestion. Keep controls usable by touch and keyboard with visible focus and no horizontal scrolling at 320 CSS pixels. Use WCAG 2.2 AA as the accessibility target. Announce only permitted changes.
+**Shared controls** (APP-011). Use a single primary action, clear side and piece labels, and readable text alongside colour. Prefer choice buttons for categories. For quantities and measurements, show a suggested value, unit, −5, −1, +1, +5 and a correction path for allowed precision. Disable impossible adjustments with reasons. Preserve zero where valid and distinguish missing input. Movement adjustments stop at the unit’s current inch allowance. Keep controls usable by touch and keyboard with visible focus and no horizontal scrolling at 320 CSS pixels. Use WCAG 2.2 AA as the accessibility target. Announce only permitted changes.
 
 Each panel offers a short “Why?” and the relevant chapter below. Open help over the current prompt or save its draft and return to it. Keep chapter hashes, reader bookmarks and quick reference working offline. Opening help, pausing or thinking takes no battle time. Review inputs before committing. After commit show the stored result. Never offer Back as a way to reverse an unfavourable roll.
 
@@ -55,7 +55,7 @@ Review the complete force with edit links and all validation failures before con
 
 Ask players to mark entrances 1–4 on each side, preferably on roads. For each owner in private, show every unit once with four numbered buttons, an unassigned count, edit and a final review. Require a choice for each unit. Lock privately, clear the screen and pass. Show only readiness to the other player. Preserve assignments through reload. Do not assume each letter can serve only one unit.
 
-On the engine’s entry prompt, identify the unit and disclose its entrance only as permitted. Require the March Move checks below. Instruct placement and movement once, then acknowledge. Keep pending arrivals distinct from routed units. For a blocked entrance, render the approved options only. While unresolved, stop the prototype at a labelled case and preserve the state. Never silently substitute a different entrance or Standard Move.
+On the engine’s entry prompt, identify the unit and disclose its entrance only as permitted. State how many inches the unit can move toward the destination. Instruct placement and movement once. Keep pending arrivals distinct from routed units. Never silently substitute a different entrance or Standard Move.
 
 ## Resolve play
 
@@ -71,9 +71,9 @@ List March Move, Standard Move, Fast Move, Rest, Light Fire, Volley Fire and Cha
 
 | Order | Input and validation | Resolution to show |
 | --- | --- | --- |
-| March Move | Desired inches. Check time since incoming fire against the training-dependent 60–120 battle minutes. There is no minimum distance from the enemy. | Fastest move, normal energy use. Explain remaining wait or a blocked path. |
-| Standard Move | Desired inches, including under fire | Normal energy use. Show actual distance and time outcome. |
-| Fast Move | Same distance choice, including under fire | Less time than Standard for equal distance, much higher energy cost. |
+| March Move | Desired inches, up to the unit’s current allowance. Check time since incoming fire against the training-dependent 60–120 battle minutes. There is no minimum distance from the enemy. | Fastest move, normal energy use. State “The unit can move X inches toward the destination.” |
+| Standard Move | Desired inches, up to the allowance, including under fire | Normal energy use. Show actual distance and time outcome. |
+| Fast Move | Same allowance as Standard, including under fire | Less time than Standard for equal distance, much higher energy cost. |
 | Rest | No move or target | Show morale and energy recovery and updated activation. |
 
 A shorter order is likely to succeed. Longer moves risk refusal before movement or partway through. Display **actual** inches to move and where to stop, including a clear “Do not move” result. Never instruct players to move the requested distance before resolution. Test a path with safe endpoints passing 10 inches from an enemy and recovery just before and at the allowed time.
@@ -95,7 +95,7 @@ Record incoming fire for march recovery even when no casualty occurs. Range effe
 
 ### Leader panel and army resources — APP-024, APP-025, APP-006 · leaders
 
-Display identity, leadership, strategy, courage, health, next activation, command link and remaining army reserves and supplies. Show unavailable actions with reasons. When attached the only action is Leave a Unit. Light wounds prevent leading. Heavy wounds prevent both leading and Rally. Remove killed leaders. Use an explicit ruling for a wound during command.
+Display identity, leadership, strategy, courage, health, next activation, command link and remaining army reserves. Show unavailable actions with reasons. When attached the only action is Leave a Unit. Light wounds prevent leading. Heavy wounds prevent both leading and Rally. Remove killed leaders. Use an explicit ruling for a wound during command.
 
 | Action | Interaction and effect |
 | --- | --- |
@@ -103,7 +103,6 @@ Display identity, leadership, strategy, courage, health, next activation, comman
 | Rally | Choose an eligible friendly unit and use the shared dice prompt. Leadership influences morale recovery. |
 | Strategize | Review the friendly army affected. Show the temporary reduction in action times and expiry. Strategy governs effectiveness. |
 | Reinforce | Select a recipient with casualties and check reserves. Ask “Is any enemy closer to this unit’s own board edge than this unit is?” Yes prevents reinforcement. Equal distance alone does not. Require a human answer. Replace casualties, spend reserves as approved and keep morale unchanged. |
-| Supply | Select the recipient, check the shared supplies pool and raise morale. Leave reserves untouched. |
 | Lead a Unit | Select an eligible unit. Link both records and show the morale and bravery benefit while attached. Courage affects bravery. |
 | Leave a Unit | Show the attachment being ended and remove its temporary effects. Other orders become possible on later activations. |
 
@@ -129,7 +128,7 @@ Keep the existing Vite and JavaScript reader. Suggested boundaries below are fut
 ### State and command protocol — MECH-011, MECH-012
 
 - **Session** holds schema, rules, roster and model versions, battle ID, revision, phase, current battle minute, pending prompt, viewer, scheduled activations, temporary effects, victory state and a record of committed outcomes.
-- **Army** holds side, year, profile IDs, chosen conditions, exact points, leaders, units, reserves, supplies and the approved starting denominator. **Piece** holds a unique instance ID, profile reference, status, current stats, next minute, attachments and effects. Include private entrance and arrival state for units, last incoming fire minute or absent, and health for leaders.
+- **Army** holds side, year, profile IDs, chosen conditions, exact points, leaders, units, reserves and the approved starting denominator. **Piece** holds a unique instance ID, profile reference, status, current stats, next minute, attachments and effects. Include private entrance and arrival state for units, last incoming fire minute or absent, and health for leaders.
 - **Prompt** names the responsible side, actor, allowed commands and needed table facts. **Command** carries a unique submission ID, expected revision, prompt ID, side, actor, action, target and relevant facts. Table facts include measured distance, path clearance, cover, facing and the human edge check. Require only applicable inputs. Record physical dice separately from generated dice.
 - **Transition** validates prompt, actor, revision, eligibility and input before consuming randomness. Produce next state, ordered events, outcome and next prompt or terminal result. Repeated submission IDs return their prior outcome without drawing again. Reject stale or invalid input with a safe reason and no mutation. Recheck victory immediately on a rout. A pending reaction suspends its parent order.
 - **Projection** takes state and viewer and returns only allowed data. Test with distinctive private values and search serialised views, DOM, accessible names, errors and history for leaks. Simulator replay may use complete synthetic traces. Never expose those through player help or export.
@@ -146,7 +145,7 @@ Script a partial refusal after 6 inches. Assert one stored order, an instruction
 
 Keep the existing network-first reader and precache approved player assets and required roster versions. Store the session in IndexedDB separately from reader preferences. Persist setup confirmations, pending decisions, roll results and acknowledgements. In one read/write transaction check the saved revision and write state, events, random continuation and receipt together. Protect pending results during retry. A second tab must reload through handoff if its revision is stale.
 
-If storage is unavailable, explain the limitation before starting. On failed write, keep the prior committed record, retain the pending result for retry and stop progression. On reload validate schema and pinned versions before resuming. Migrate a copy only with a tested path. If incompatible or corrupt, preserve the original and offer recovery information or explicit discard. Never silently start over or recalculate with newer stats. Pause returns to a neutral screen. Discarding a battle must not clear bookmarks.
+If storage is unavailable, explain the limitation before starting. On failed write, keep the prior committed record, retain the pending result for retry and stop progression. On reload validate schema and pinned versions before resuming. Migrate a copy only with a tested path. If incompatible or corrupt, preserve the original and offer recovery information or explicit discard. Never silently start over or recalculate with newer stats. Leaving a battle keeps the save. Resume from the battles list. Discarding a battle must not clear bookmarks.
 
 ## Decisions that block live play
 
@@ -169,9 +168,9 @@ When a decision arrives, record its scope, source, examples and boundary tests. 
 
 | Exercise | Evidence to capture |
 | --- | --- |
-| Two players choose forces, edit year, lock distinct entrances and enter | Valid budget and labels, no cross-side disclosure, correct blocked entry and one placement per unit |
+| Two players choose forces, edit year, lock distinct entrances and enter | Valid budget and labels, no cross-side disclosure, stated march allowance and one placement per unit |
 | Activate, rout, refuse, move partway, Rest and recover from fire | Clock and order sequence match the fixture. Removed actors never return. No wall-clock advance. |
-| Fire with Light Fire and Volley Fire, Supply, charge from three facings, react and reload | Separate accepted rolls, no hidden total or leaked private detail, exactly one reaction where chosen |
+| Fire with Light Fire and Volley Fire, Rally, charge from three facings, react and reload | Separate accepted rolls, no hidden total or leaked private detail, exactly one reaction where chosen |
 | Attach, leave, suffer wounds, Rally, Strategize and Reinforce | Correct action restrictions, expiry and pools. Replacing casualties leaves morale unchanged. |
 | Disconnect after first cache, restart mid-prompt, finish and start again | Same pending decision and outcome, correct winner, terminal lock, working help and intact reader preferences |
 | Repeat a scripted battle in the CLI and comparison screen | Same versioned inputs and event sequence, documented discrepancies and no developer assets in the player build |

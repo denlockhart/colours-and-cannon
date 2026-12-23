@@ -37,7 +37,6 @@ function inspectArmy(army) {
     armyName: profile?.name || army.armyId,
     hundredths: army.hundredths,
     reserves: army.reserves,
-    supplies: army.supplies,
     startingUnits: army.startingUnits,
     conditions: army.conditions,
     units: army.units.map(inspectUnit),

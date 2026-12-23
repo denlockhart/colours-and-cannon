@@ -1,4 +1,4 @@
-import { applyCommand, createSession } from '../../src/engine/index.js'
+import { applyCommand, createSession, moveAllowance } from '../../src/engine/index.js'
 
 export function sampleDraft(side, armyId, leaders, units) {
   return {
@@ -59,7 +59,9 @@ export function enterAll(session) {
     if (next.prompt?.kind === 'pass') next = ready(next)
     else if (next.prompt?.kind === 'ack') next = ack(next)
     else if (next.prompt?.kind === 'entry') {
-      const result = cmd(next, { action: 'marchMove', facts: { distanceInches: 8 } })
+      const unit = [...next.armies.blue.units, ...next.armies.red.units].find(item => item.id === next.prompt.actor)
+      const allowance = moveAllowance(unit, 'marchMove')
+      const result = cmd(next, { action: 'marchMove', facts: { distanceInches: Math.min(8, allowance) } })
       if (result.error) throw new Error(result.error)
       next = result.session
     } else break
