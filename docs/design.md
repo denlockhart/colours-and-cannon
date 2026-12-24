@@ -10,9 +10,11 @@ Keep the players’ attention on the table. A commander decides whether to risk 
 
 The first playable target is a shared phone, two historically compatible forces and a complete offline battle. The developer tools exist to test whether the same decisions give reproducible outcomes and whether unit prices reflect battlefield performance. Prefer a complete, independently tested battle over additional periods or speculative features. Keep the illustrated manual usable on its own.
 
-The seven authorised revisions of 23 December 2026 introduced regiment-scale skirmishers, two fire types, unrestricted march distance, 0–1 stats, status circles, no shot tracking, and Rest that recovers energy as well as morale. They supersede the earlier march-distance, three-fire-order and magazine rules.
+The seven authorised revisions of 23 December 2026 introduced regiment-scale skirmishers, two fire types, 0–1 stats, status circles, no shot tracking, and Rest that recovers energy as well as morale. They supersede the earlier three-fire-order and magazine rules.
 
 A later authorised pass the same day numbered entrances 1–4, treated unknown cover as none, showed card stats as 1–10 figures, coloured the rout bar from the chosen armies, halved unit prices, and added more Napoleonic armies. Stored stats remain exact 0–1 decimals.
+
+A playtest pass the same day restored a march and move allowance: a unit cannot travel unlimited inches. The companion states how many inches the unit can move toward the destination, from unit type, training, energy and casualties. The Supply leader action is retired. Blocked-entry placement is no longer a separate button.
 
 The [gameplay plan](gameplay.md) describes screens, contracts and release evidence. [TASKS.md](../TASKS.md) records what has actually shipped. Review both and this purpose on every change. Record approved changes of direction and their reasons here.
 
@@ -26,9 +28,9 @@ Use the full chapters for exceptions. Preserve these distinctions in player exam
 | Arrival | Each side has entrances 1–4, preferably on roads. Each unit secretly receives an entrance and enters by March Move. Unknown cover is treated as no cover. |
 | Clock and victory | Activations use minutes from the start of battle. The intended 6–12 hours are in-game time. Victory comes from routing 50% of opposing units. |
 | Morale | A unit may rout at activation before orders. It may refuse after an order, including partway through a longer move. Leaders never refuse an available order. Rest restores morale and energy. |
-| Movement | Suggested distances are guidance. A March Move has no minimum distance from the enemy. After fire, wait 1–2 hours of battle time. Better-trained units can march sooner. |
+| Movement | The companion states a maximum distance in inches from unit type, training, energy and casualties. A March Move has no minimum distance from the enemy. After fire, wait 1–2 hours of battle time. Better-trained units can march sooner. |
 | Dice and combat | Attacks and Rally use two player dice and one hidden die. The only fire types are Light Fire and Volley Fire. Charge is a separate action. Defensive fire is optional, improves with charge distance and is unavailable against flank or rear charges. Energy and intensity affect the attacker’s melee bonus. |
-| Resources | Reinforce replaces casualties without restoring morale. Supply raises morale. Keep supplies and reserves separate. Units do not track remaining shots. |
+| Resources | Reinforce replaces casualties without restoring morale. Rally raises morale. Units do not track remaining shots. Supply is no longer an action. |
 | Reinforcement position | Players check that no enemy is closer to the receiving unit’s own board edge than the receiving unit is. Do not automate this tabletop judgement. |
 | Leaders | A leader can move 18 inches when not leading a unit. While attached, the only action is Leave a Unit. Light wounds prevent leading. Heavy wounds prevent leading and rallying. Death removes the leader. |
 
@@ -42,6 +44,6 @@ Use the full chapters for exceptions. Preserve these distinctions in player exam
 
 ## Mechanics and developer tools
 
-The rules specify relationships, including exponential range falloff, linear degradation of shooting with casualties and polynomial degradation of melee with casualties. The working coefficients are recorded in [model.md](model.md) as `playable-2`. Later balance review can revise those numbers. The desktop developer view and CLI runner are documented in [developer.md](developer.md). Track outstanding work in [TASKS.md](../TASKS.md).
+The rules specify relationships, including exponential range falloff, linear degradation of shooting with casualties and polynomial degradation of melee with casualties. The working coefficients are recorded in [model.md](model.md) as `playable-3`. Later balance review can revise those numbers. The desktop developer view and CLI runner are documented in [developer.md](developer.md). Track outstanding work in [TASKS.md](../TASKS.md).
 
 Plan one shared engine so a developer can reproduce a player outcome with the same inputs. Separate random draws from the screen, keep test data identifiable and preserve a replayable record of simulation inputs. A developer-only UI and CLI should compare unit types, stat profiles and point costs. Change one variable at a time, use paired scenarios with sides exchanged, and report uncertainty and unfinished battles. A simulation finding is a reason to review a rule or price. It does not automatically change the game.

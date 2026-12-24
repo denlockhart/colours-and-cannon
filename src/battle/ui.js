@@ -4,13 +4,13 @@ import {
   resolveSideColors, unitsFor, validateArmy,
 } from '../engine/index.js'
 import { deleteBattle, listBattles, loadBattle, renameBattle, saveSession } from './session.js'
-import { routBar, slideReplace, statRing, statusCircle, toggleGroup } from '../ui/widgets.js'
+import { replaceInPlace, routBar, slideReplace, statRing, statusCircle, toggleGroup } from '../ui/widgets.js'
 
 const ACTION_LABEL = {
   marchMove: 'March Move', standardMove: 'Standard Move', fastMove: 'Fast Move', rest: 'Rest',
   lightFire: 'Light Fire', volleyFire: 'Volley Fire', charge: 'Charge',
   leaderMove: 'Move 18 inches', rally: 'Rally', strategize: 'Strategize',
-  reinforce: 'Reinforce', supply: 'Supply', lead: 'Lead a Unit', leave: 'Leave a Unit',
+  reinforce: 'Reinforce', lead: 'Lead a Unit', leave: 'Leave a Unit',
 }
 
 const CONDITION_LABEL = {
@@ -28,6 +28,8 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   let renameId = null
   let confirmDelete = null
   let direction = 'forward'
+  let lastPageKey = ''
+  let painting = Promise.resolve()
 
   function freshSetup() {
     return {
@@ -80,12 +82,33 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     await paint()
   }
 
+  function pageKey() {
+    if (session) {
+      return ['play', session.prompt?.kind, session.prompt?.id, session.viewer, session.winner || ''].join(':')
+    }
+    return ['setup', setup.step, setup.owner].join(':')
+  }
+
   async function paint() {
+    painting = painting.then(() => paintNow(), () => paintNow())
+    return painting
+  }
+
+  async function paintNow() {
     if (!root) return
     const html = viewHtml()
-    await slideReplace(root, html, direction)
-    bind()
-    onDevInspect?.(session)
+    const key = pageKey()
+    const slide = Boolean(lastPageKey) && lastPageKey !== key
+    lastPageKey = key
+    const ready = () => {
+      bind()
+      onDevInspect?.(session)
+    }
+    if (slide) await slideReplace(root, html, direction, ready)
+    else {
+      replaceInPlace(root, html)
+      ready()
+    }
   }
 
   function viewHtml() {
@@ -202,8 +225,10 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
       <section class="battle-shell wrap pass-screen">
         <p class="kicker">Pass the phone</p>
         <h1>Pass to ${sideName(side)}</h1>
-        <p>${reason}</p>
-        <button class="primary" data-setup="ready-army">I’m ready</button>
+        ${reason ? `<p>${reason}</p>` : ''}
+        <div class="stack">
+          <button class="primary" data-setup="ready-army">I’m ready</button>
+        </div>
       </section>`
   }
 
@@ -242,6 +267,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
           ${toggleGroup({ name: 'casualties', legend: 'Casualties', selected: draftArmy.conditions.casualties, options: ['minor', 'significant', 'major'].map(value => ({ value, label: CONDITION_LABEL[value] })) })}
         </div>
         <h2>Units</h2>
+        <div class="roster-list">
         ${units.map(unit => {
           const count = draftArmy.units[unit.id] || 0
           return `<article class="roster-card">
@@ -263,6 +289,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
             </div>
           </article>`
         }).join('')}
+        </div>
         ${check.errors.length ? `<ul class="warn">${check.errors.map(item => `<li>${item}</li>`).join('')}</ul>` : ''}
         <div class="stack">
           <button class="primary" data-setup="confirm-army" ${check.ok ? '' : 'disabled'}>Review army</button>
@@ -295,8 +322,9 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
         <section class="battle-shell wrap pass-screen">
           <p class="kicker">Pass the phone</p>
           <h1>${view.title}</h1>
-          <p>${view.reason}</p>
-          <button class="primary" data-play="ready">I’m ready</button>
+          <div class="stack">
+            <button class="primary" data-play="ready">I’m ready</button>
+          </div>
         </section>`
     }
     const view = project(session, session.viewer === 'pass' ? session.passTo : session.viewer)
@@ -307,7 +335,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
         ${clockBar(view)}
         ${error ? `<p class="warn" role="alert">${error}</p>` : ''}
         ${promptView(view)}
-        ${view.own ? ownCards(view) : ''}
+        ${view.own && view.prompt?.kind !== 'order' && view.prompt?.kind !== 'activation' ? ownCards(view) : ''}
       </section>`
   }
 
@@ -319,7 +347,6 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   function clockBar(view) {
     return `<header class="clock-bar">
       <div><strong>${view.clock.hours} h ${String(view.clock.minutes).padStart(2, '0')} min</strong><span>Battle time</span></div>
-      <button class="secondary" data-play="pause">Pause</button>
     </header>`
   }
 
@@ -328,7 +355,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (!prompt) return '<p>Waiting.</p>'
     if (prompt.kind === 'entrances') {
       return `<h1>Secret entrances</h1>
-        <p>Assign entrance 1–4 to every unit. Roads are preferred. The other commander must not see this plan.</p>
+        <p>Assign entrance 1–4 to every unit. Roads are preferred.</p>
         ${prompt.units.map(unit => `<div class="entrance-row">
           <strong>${unit.label}</strong>
           ${toggleGroup({
@@ -338,19 +365,25 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
             options: ['1', '2', '3', '4'].map(n => ({ value: n, label: n })),
           })}
         </div>`).join('')}
-        <button class="primary" data-play="lock-entrances">Lock entrances</button>`
+        <div class="stack">
+          <button class="primary" data-play="lock-entrances">Lock entrances</button>
+        </div>`
     }
     if (prompt.kind === 'entry') {
+      const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>${prompt.title}</h1>
-        <p>Enter from <strong>entrance ${prompt.entrance}</strong> with a March Move. There is no minimum distance from the enemy.</p>
-        ${measureField('distanceInches', prompt.suggested, 'inches')}
-        <button type="button" class="toggle ${draft.blocked ? 'on' : ''}" data-flag="blocked" aria-pressed="${Boolean(draft.blocked)}">The entrance is obstructed</button>
-        <button class="primary" data-play="enter">Complete entry</button>`
+        <p>Entrance <strong>${prompt.entrance}</strong>.</p>
+        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
+        ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 1, allowance)}
+        <div class="stack">
+          <button class="primary" data-play="enter">Complete entry</button>
+        </div>`
     }
     if (prompt.kind === 'activation') {
       return `<h1>${prompt.title}</h1>
-        <p>Resolve routing before any order. Battle time is ${view.minute} minutes.</p>
-        <button class="primary" data-play="begin">Begin activation</button>`
+        <div class="stack">
+          <button class="primary" data-play="begin">Begin activation</button>
+        </div>`
     }
     if (prompt.kind === 'order') {
       const actor = prompt.actorView
@@ -384,10 +417,12 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
         </div>`
     }
     if (prompt.kind === 'ack') {
+      const line = prompt.instruction || prompt.publicText || ''
       return `<h1>On the table</h1>
-        <p>${prompt.publicText || ''}</p>
-        <p class="instruction">${prompt.instruction}</p>
-        <button class="primary" data-play="ack">Done</button>`
+        <p class="instruction">${line}</p>
+        <div class="stack">
+          <button class="primary" data-play="ack">Done</button>
+        </div>`
     }
     return `<h1>${prompt.title || 'Battle'}</h1>`
   }
@@ -395,11 +430,14 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
   function factsView(prompt) {
     const action = prompt.action
     if (['marchMove', 'standardMove', 'fastMove'].includes(action)) {
+      const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>${ACTION_LABEL[action]}</h1>
-        <p>Suggested distance ${prompt.suggested} inches. A longer move may be refused.</p>
-        ${measureField('distanceInches', prompt.suggested, 'inches')}
+        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
+        ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 0, allowance)}
         ${action === 'marchMove' ? `<button type="button" class="toggle ${draft.pathClear === false ? '' : 'on'}" data-flag="pathClear" aria-pressed="${draft.pathClear !== false}">The whole path is clear of obstruction</button>` : ''}
-        <button class="primary" data-play="facts">Resolve move</button>`
+        <div class="stack">
+          <button class="primary" data-play="facts">Resolve move</button>
+        </div>`
     }
     if (action === 'lightFire' || action === 'volleyFire') {
       if (!draft.cover) draft.cover = 'none'
@@ -410,19 +448,25 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
           { value: 'none', label: 'None' }, { value: 'light', label: 'Light' },
           { value: 'medium', label: 'Medium' }, { value: 'heavy', label: 'Heavy' },
         ] })}
-        <button class="primary" data-play="facts">Continue to dice</button>`
+        <div class="stack">
+          <button class="primary" data-play="facts">Continue to dice</button>
+        </div>`
     }
     if (action === 'charge') {
       if (!draft.facing) draft.facing = 'frontal'
+      const allowance = prompt.allowance ?? prompt.suggested
       return `<h1>Charge</h1>
+        <p class="allowance">The unit can move ${allowance} inches toward the destination.</p>
         ${targetPick(prompt.enemies, 'targetId')}
-        ${measureField('distanceInches', prompt.suggested, 'inches')}
+        ${measureField('distanceInches', Math.min(prompt.suggested ?? allowance, allowance), 'inches', 1, allowance)}
         ${toggleGroup({ name: 'facing', legend: 'Facing', selected: draft.facing, options: [
           { value: 'frontal', label: 'Frontal' }, { value: 'flank', label: 'Flank' }, { value: 'rear', label: 'Rear' },
         ] })}
-        <button class="primary" data-play="facts">Begin charge</button>`
+        <div class="stack">
+          <button class="primary" data-play="facts">Begin charge</button>
+        </div>`
     }
-    if (['rally', 'reinforce', 'supply', 'lead'].includes(action)) {
+    if (['rally', 'reinforce', 'lead'].includes(action)) {
       if (draft.enemyCloser == null) draft.enemyCloser = 'no'
       return `<h1>${ACTION_LABEL[action]}</h1>
         ${targetPick(prompt.friends, 'targetId')}
@@ -432,9 +476,11 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
           selected: draft.enemyCloser,
           options: [{ value: 'no', label: 'No' }, { value: 'yes', label: 'Yes' }],
         }) : ''}
-        <button class="primary" data-play="facts">Confirm</button>`
+        <div class="stack">
+          <button class="primary" data-play="facts">Confirm</button>
+        </div>`
     }
-    return `<button class="primary" data-play="facts">Continue</button>`
+    return `<div class="stack"><button class="primary" data-play="facts">Continue</button></div>`
   }
 
   function targetPick(list, name) {
@@ -530,7 +576,6 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
       const name = button.dataset.adjust
       const next = Number(draft[name] ?? 0) + Number(button.dataset.delta)
       draft[name] = Math.min(Number(button.dataset.max), Math.max(Number(button.dataset.min), next))
-      direction = 'forward'
       paint()
     }))
     root.querySelectorAll('[data-flag]').forEach(button => button.addEventListener('click', () => {
@@ -642,15 +687,9 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
 
   async function onPlay(action) {
     direction = 'forward'
-    if (action === 'pause' || action === 'exit') {
-      if (action === 'exit') {
-        await persist()
-        onExit()
-        return
-      }
-      session.prompt = { id: 'pass-pause', kind: 'pass', side: session.passTo || session.viewer, title: `Pass to ${sideName(session.viewer === 'red' ? 'red' : 'blue')}` }
-      session.viewer = 'pass'
-      await paint()
+    if (action === 'exit') {
+      await persist()
+      onExit()
       return
     }
     if (action === 'ready') { await play({ action: 'ready' }); return }
@@ -664,7 +703,7 @@ export function createBattleApp({ root, notify, onExit, onDevInspect }) {
     if (action === 'enter') {
       await play({
         action: 'marchMove',
-        facts: { distanceInches: draft.distanceInches ?? MODEL.suggested.marchMove, blocked: Boolean(draft.blocked) },
+        facts: { distanceInches: draft.distanceInches ?? session.prompt.allowance ?? MODEL.suggested.marchMove },
       })
       return
     }

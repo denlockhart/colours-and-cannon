@@ -61,7 +61,7 @@ test('schema 1 saves migrate entrance letters and unknown cover', () => {
       red: { armyId: 'britain', units: [{ entrance: 'D', cover: 'light' }] },
     },
   })
-  assert.equal(migrated.schema, 2)
+  assert.equal(migrated.schema, 3)
   assert.equal(migrated.armies.blue.units[0].entrance, '1')
   assert.equal(migrated.armies.blue.units[0].cover, 'none')
   assert.equal(migrated.armies.red.units[0].entrance, '4')

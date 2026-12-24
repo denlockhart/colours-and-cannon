@@ -2,7 +2,7 @@
 /** Seeded battle runner. Uses the player engine. Not imported by the player app. */
 
 import { readFileSync, writeFileSync } from 'node:fs'
-import { applyCommand, createSession } from '../src/engine/index.js'
+import { applyCommand, createSession, moveAllowance } from '../src/engine/index.js'
 import { inspect } from '../src/engine/inspect.js'
 
 function arg(name, fallback) {
@@ -41,7 +41,10 @@ function auto(session) {
     const entrances = Object.fromEntries(prompt.units.map((unit, i) => [unit.id, String((i % 4) + 1)]))
     return cmd(session, { action: 'lockEntrances', facts: { entrances } })
   }
-  if (prompt.kind === 'entry') return cmd(session, { action: 'marchMove', facts: { distanceInches: 8 } })
+  if (prompt.kind === 'entry') {
+    const unit = [...session.armies.blue.units, ...session.armies.red.units].find(item => item.id === prompt.actor)
+    return cmd(session, { action: 'marchMove', facts: { distanceInches: Math.min(8, moveAllowance(unit, 'marchMove')) } })
+  }
   if (prompt.kind === 'activation') return cmd(session, { action: 'begin' })
   if (prompt.kind === 'order') {
     const prefer = ['volleyFire', 'charge', 'lightFire', 'standardMove', 'rest', 'leave', 'leaderMove']
@@ -50,8 +53,19 @@ function auto(session) {
     return cmd(session, { action })
   }
   if (prompt.kind === 'facts') {
-    if (['marchMove', 'standardMove', 'fastMove'].includes(prompt.action)) {
-      return cmd(session, { action: prompt.action, facts: { distanceInches: 6, pathClear: true } })
+    if (['marchMove', 'standardMove', 'fastMove', 'charge'].includes(prompt.action)) {
+      const unit = [...session.armies.blue.units, ...session.armies.red.units].find(item => item.id === prompt.actor)
+      const allowance = prompt.allowance ?? moveAllowance(unit, prompt.action)
+      const target = prompt.enemies?.[0]
+      return cmd(session, {
+        action: prompt.action,
+        facts: {
+          distanceInches: Math.min(6, allowance),
+          pathClear: true,
+          targetId: target?.id,
+          facing: 'frontal',
+        },
+      })
     }
     if (prompt.action === 'strategize') return cmd(session, { action: 'strategize', facts: {} })
     const target = prompt.enemies?.[0] || prompt.friends?.[0]

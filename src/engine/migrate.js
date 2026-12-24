@@ -2,7 +2,8 @@
  *
  * Entrance letters A–D become 1–4. Unknown cover becomes none. Costs already
  * stored on a locked army are left unchanged so a battle in progress is not
- * repriced. Bookmarks and reader preferences are untouched.
+ * repriced. Schema 3 drops the retired Supply pool. Bookmarks and reader
+ * preferences are untouched.
  */
 
 import { SCHEMA_VERSION } from './numbers.js'
@@ -40,9 +41,26 @@ export function migrateSession(session) {
         unit.entrance = normalizeEntrance(unit.entrance)
         unit.cover = normalizeCover(unit.cover)
       }
+      delete army.supplies
     }
   }
   if (next.pending?.facts?.cover) next.pending.facts.cover = normalizeCover(next.pending.facts.cover)
+  if (next.pending?.action === 'supply' || next.prompt?.action === 'supply') {
+    next.pending = null
+    if (next.prompt?.kind === 'facts' || next.prompt?.kind === 'dice') {
+      next.prompt = {
+        id: next.prompt.id,
+        kind: 'order',
+        side: next.prompt.side,
+        actor: next.prompt.actor,
+        title: next.prompt.title || 'Orders',
+        actions: [],
+      }
+    }
+  }
+  if (Array.isArray(next.prompt?.actions)) {
+    next.prompt.actions = next.prompt.actions.filter(item => item.id !== 'supply')
+  }
   return next
 }
 

@@ -50,11 +50,11 @@ test('year and army choices use toggle buttons', async ({ page }) => {
   await expect(page.locator('input[type="radio"]')).toHaveCount(0)
 })
 
-test('player pages have no serious axe violations and limited layout shift', async ({ page }) => {
+test('player pages have no axe violations and limited layout shift', async ({ page }) => {
   await page.goto('/')
   await page.evaluate(() => document.fonts.ready)
   const home = await new AxeBuilder({ page }).analyze()
-  expect(home.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([])
+  expect(home.violations).toEqual([])
 
   const cls = await page.evaluate(() => new Promise(resolve => {
     let total = 0
@@ -69,5 +69,5 @@ test('player pages have no serious axe violations and limited layout shift', asy
   await page.goto('/#battle')
   await expect(page.getByRole('heading', { name: 'Start a battle' })).toBeVisible()
   const battle = await new AxeBuilder({ page }).analyze()
-  expect(battle.violations.filter(item => item.impact === 'serious' || item.impact === 'critical')).toEqual([])
+  expect(battle.violations).toEqual([])
 })

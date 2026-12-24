@@ -57,7 +57,7 @@ export function mountDevPanel(host) {
 function armyBlock(army) {
   return `<section>
     <h2>${esc(army.armyName)} · ${esc(army.side)}</h2>
-    <p>Points ${army.hundredths} hundredths · reserves ${army.reserves} · supplies ${army.supplies}</p>
+    <p>Points ${army.hundredths} hundredths · reserves ${army.reserves}</p>
     ${army.units.map(unit => `<article class="dev-card">
       <strong>${esc(unit.label)}</strong> · ${esc(unit.status)} · entrance ${esc(unit.entrance ?? '—')}
       <table>
